@@ -1,0 +1,16 @@
+{
+    "buildCommand": "prisma generate && npm run build",
+    "framework": "vite",
+    "rewrites": [
+        {
+            "source": "/api/(.*)",
+            "destination": "/api/$1"
+        }
+    ],
+    "crons": [
+        {
+            "path": "/api/cron/process-webcams",
+            "schedule": "*/15 * * * *"
+        }
+    ]
+}
