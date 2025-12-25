@@ -9,6 +9,3 @@ expect.extend(matchers);
 afterEach(() => {
   cleanup();
 });
-
-// Mock environment variables
-process.env.NODE_ENV = 'test';

@@ -32,7 +32,7 @@ export async function POST(
       return NextResponse.json(
         {
           error: 'Invalid webcam ID format',
-          details: validation.error.errors,
+          details: validation.error.issues,
         },
         { status: 400 }
       );

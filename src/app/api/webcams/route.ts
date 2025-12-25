@@ -3,7 +3,7 @@ import { prisma } from '../../../../lib/prisma.js';
 import { getSignedS3Url } from '../../../../lib/s3.js';
 import { corsHeaders, schemas } from '../../../../lib/middleware.js';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const webcams = await prisma.webcam.findMany({
       where: { active: true },
@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
     });
 
     const webcamsWithSignedUrls = await Promise.all(
-      webcams.map(async (webcam) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      webcams.map(async (webcam: any) => {
         if (webcam.snapshots && webcam.snapshots.length > 0) {
           const snapshot = webcam.snapshots[0];
           const keyToSign = snapshot.s3Key || snapshot.s3Url;
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: 'Validation failed',
-          details: validation.error.errors,
+          details: validation.error.issues,
         },
         { status: 400 }
       );
