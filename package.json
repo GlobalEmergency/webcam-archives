@@ -1,5 +1,5 @@
 {
-    "name": "temporal-equinox",
+    "name": "webcam-archives",
     "version": "1.0.0",
     "description": "Webcam monitoring and historical archiving system",
     "type": "module",

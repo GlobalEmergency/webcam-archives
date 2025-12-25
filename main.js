@@ -86,7 +86,7 @@ function renderWebcams() {
 
     return `
       <div class="webcam-card" data-id="${webcam.id}">
-        <div class="webcam-image-container">
+        <div class="webcam-image-container" onclick="openLightbox('${webcam.id}')" style="cursor: pointer" title="Ver imagen en grande">
           <img src="${imageUrl}" alt="${webcam.name}" class="webcam-image" loading="lazy">
           <div class="webcam-overlay">
             <div class="webcam-datetime">📅 ${detectedTime}</div>
@@ -292,6 +292,276 @@ function showError(message) {
 function showLoading(message) {
   console.log('⏳', message);
 }
+
+// History Viewer Logic
+const historyViewer = document.getElementById('historyViewer');
+const hvWebcamName = document.getElementById('hvWebcamName');
+const hvDatetime = document.getElementById('hvDatetime');
+const hvImage = document.getElementById('hvImage');
+const hvTimeline = document.getElementById('hvTimeline');
+const hvPrevBtn = document.getElementById('hvPrev');
+const hvNextBtn = document.getElementById('hvNext');
+const hvCloseBtn = document.getElementById('hvClose');
+
+let currentHistorySnapshots = [];
+let currentHistoryIndex = 0;
+
+// Open History Viewer
+window.showHistory = async function (webcamId, webcamName) {
+  try {
+    showLoading(`Cargando historial de ${webcamName}...`);
+
+    // Fetch generic history (adjust limit as needed)
+    const response = await fetch(`${API_BASE}/webcams/${webcamId}/history?limit=50`);
+    const data = await response.json();
+
+    if (!data.snapshots || data.snapshots.length === 0) {
+      showError('No hay historial disponible para esta webcam');
+      return;
+    }
+
+    currentHistorySnapshots = data.snapshots;
+    currentHistoryIndex = 0; // Start with the latest
+
+    // Setup UI
+    hvWebcamName.textContent = webcamName;
+    updateHistoryView();
+    renderTimeline();
+
+    // Show Viewer
+    historyViewer.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+  } catch (error) {
+    console.error('Error loading history:', error);
+    showError('Error al cargar el historial');
+  }
+};
+
+// Close Viewer
+function closeHistoryViewer() {
+  historyViewer.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Update Main View
+function updateHistoryView() {
+  const snapshot = currentHistorySnapshots[currentHistoryIndex];
+  if (!snapshot) return;
+
+  // Image
+  // Use a placeholder or low-res if needed, here just switching src
+  hvImage.style.opacity = '0.5'; // Visual feedback for loading
+
+  const img = new Image();
+  img.src = snapshot.s3Url;
+  img.onload = () => {
+    hvImage.src = snapshot.s3Url;
+    hvImage.style.opacity = '1';
+  };
+
+  // Metadata
+  const date = new Date(snapshot.capturedAt);
+  const timeStr = formatDate(date);
+  const detected = snapshot.detectedDatetime ? ` • 🕒 ${snapshot.detectedDatetime}` : '';
+  hvDatetime.textContent = `${timeStr}${detected}`;
+
+  // Update Timeline Active State
+  updateTimelineActiveState();
+}
+
+// Render Timeline
+function renderTimeline() {
+  hvTimeline.innerHTML = currentHistorySnapshots.map((snap, index) => {
+    const date = new Date(snap.capturedAt);
+    const timeShort = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="hv-point ${index === 0 ? 'active' : ''}" 
+           data-index="${index}"
+           data-time="${timeShort}"
+           onclick="jumpToHistoryIndex(${index})">
+      </div>
+    `;
+  }).join('');
+}
+
+// Update Active Point in Timeline
+function updateTimelineActiveState() {
+  const points = hvTimeline.querySelectorAll('.hv-point');
+  points.forEach((p, i) => {
+    if (i === currentHistoryIndex) {
+      p.classList.add('active');
+      // Auto-scroll timeline to keep active point in view
+      p.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    } else {
+      p.classList.remove('active');
+    }
+  });
+}
+
+// Jump to specific index
+window.jumpToHistoryIndex = function (index) {
+  currentHistoryIndex = index;
+  updateHistoryView();
+};
+
+// Navigation
+function navigateHistory(direction) {
+  const newIndex = currentHistoryIndex + direction;
+  if (newIndex >= 0 && newIndex < currentHistorySnapshots.length) {
+    currentHistoryIndex = newIndex;
+    updateHistoryView();
+  }
+}
+
+// Event Listeners for Viewer
+if (historyViewer) {
+  hvCloseBtn.addEventListener('click', closeHistoryViewer);
+
+  hvPrevBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    navigateHistory(1); // Older (because index 0 is newest)
+  });
+
+  hvNextBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    navigateHistory(-1); // Newer
+  });
+
+  // Keyboard Support
+  document.addEventListener('keydown', (e) => {
+    if (!historyViewer.classList.contains('active')) return;
+
+    if (e.key === 'ArrowLeft') navigateHistory(1); // Go back in time (older)
+    if (e.key === 'ArrowRight') navigateHistory(-1); // Go forward in time (newer)
+
+    // New keys for switching webcams
+    if (e.key === 'ArrowUp') switchWebcam(1); // Next Webcam
+    if (e.key === 'ArrowDown') switchWebcam(-1); // Prev Webcam
+
+    if (e.key === 'Escape') closeHistoryViewer();
+  });
+
+  // Mouse Wheel Support (Debounced)
+  let wheelTimeout;
+  historyViewer.addEventListener('wheel', (e) => {
+    // Prevent default scrolling only if we are handling the switch
+    // However, historyViewer might have its own scrollable content.
+    // Assuming the viewer handles webcam switching as a primary action when not zooming.
+    // For this context, standard scroll switches cams.
+
+    if (wheelTimeout) return;
+
+    wheelTimeout = setTimeout(() => {
+      wheelTimeout = null;
+    }, 500); // 500ms debounce to prevent rapid switching
+
+    if (e.deltaY > 0) {
+      // Scroll Down -> Next Webcam
+      switchWebcam(1);
+    } else if (e.deltaY < 0) {
+      // Scroll Up -> Prev Webcam
+      switchWebcam(-1);
+    }
+  }, { passive: true });
+
+  // Swipe Support (Touch)
+  // Swipe Support (Touch)
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchEndX = 0;
+  let touchEndY = 0;
+  const swipeThreshold = 50;
+
+  const imageWrapper = document.getElementById('hvImageWrapper');
+
+  imageWrapper.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+  }, { passive: true });
+
+  imageWrapper.addEventListener('touchend', (e) => {
+    touchEndX = e.changedTouches[0].screenX;
+    touchEndY = e.changedTouches[0].screenY;
+    handleSwipe();
+  }, { passive: true });
+
+  function handleSwipe() {
+    const diffX = touchStartX - touchEndX;
+    const diffY = touchStartY - touchEndY;
+
+    // Determine swipe direction logic (Horizontal vs Vertical)
+    if (Math.abs(diffX) > Math.abs(diffY)) {
+      // Horizontal Swipe -> Timeline Navigation
+      if (Math.abs(diffX) > swipeThreshold) {
+        if (diffX > 0) {
+          // Swiped Left -> Go Newer (Next History)
+          navigateHistory(-1);
+        } else {
+          // Swiped Right -> Go Older (Prev History)
+          navigateHistory(1);
+        }
+      }
+    } else {
+      // Vertical Swipe -> Switch Webcam
+      if (Math.abs(diffY) > swipeThreshold) {
+        if (diffY > 0) {
+          // Swiped Up -> Next Webcam
+          switchWebcam(1);
+        } else {
+          // Swiped Down -> Prev Webcam
+          switchWebcam(-1);
+        }
+      }
+    }
+  }
+
+  function switchWebcam(direction) {
+    if (!currentWebcamId || webcams.length === 0) return;
+
+    const currentIndex = webcams.findIndex(w => w.id === currentWebcamId);
+    if (currentIndex === -1) return;
+
+    let newIndex = currentIndex + direction;
+
+    // Cyclic navigation
+    if (newIndex < 0) {
+      newIndex = webcams.length - 1;
+    } else if (newIndex >= webcams.length) {
+      newIndex = 0;
+    }
+
+    const nextWebcam = webcams[newIndex];
+    if (nextWebcam) {
+      showHistory(nextWebcam.id, nextWebcam.name);
+    }
+  }
+}
+
+
+// Re-mapping Open Lightbox to just open History for that cam
+window.openLightbox = function (webcamId) {
+  const webcam = webcams.find(w => w.id === webcamId);
+  if (webcam) {
+    showHistory(webcamId, webcam.name);
+  }
+};
+
+function closeLightbox() {
+  // Deprecated
+  // lightbox.classList.remove('active');
+}
+
+function updateLightbox() {
+  // Deprecated
+}
+
+function navigateLightbox(direction) {
+  // Deprecated
+}
+
+// Lightbox Event Listeners
+
 
 // Initialize app when DOM is ready
 if (document.readyState === 'loading') {
