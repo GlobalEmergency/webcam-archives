@@ -1,12 +1,5 @@
 {
-    "buildCommand": "prisma generate && prisma migrate deploy && npm run build",
-    "framework": "vite",
-    "rewrites": [
-        {
-            "source": "/api/(.*)",
-            "destination": "/api/$1"
-        }
-    ],
+    "buildCommand": "prisma generate && npm run build",
     "crons": [
         {
             "path": "/api/cron/process-webcams",
