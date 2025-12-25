@@ -4,6 +4,7 @@ import { ImageProcessor } from '../../../lib/processors/ImageProcessor.js';
 import { WebcamFetcher } from '../../../lib/fetchers/WebcamFetcher.js';
 import { CaptureSnapshotUseCase } from '../../../lib/use-cases/CaptureSnapshotUseCase.js';
 import { getSignedS3Url } from '../../../lib/s3.js';
+import { corsHeaders, schemas } from '../../../lib/middleware.js';
 
 // Dependency Injection (simplified for JS)
 const webcamRepository = new WebcamRepository();
@@ -18,9 +19,7 @@ const captureSnapshotUseCase = new CaptureSnapshotUseCase(
 );
 
 export default async function handler(req, res) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    corsHeaders(req, res);
 
     if (req.method === 'OPTIONS') {
         return res.status(200).end();
@@ -31,6 +30,15 @@ export default async function handler(req, res) {
     }
 
     const { webcamId } = req.query;
+
+    // Validate webcamId format
+    const validation = schemas.webcamId.safeParse(webcamId);
+    if (!validation.success) {
+        return res.status(400).json({
+            error: 'Invalid webcam ID format',
+            details: validation.error.errors,
+        });
+    }
 
     try {
         const snapshot = await captureSnapshotUseCase.execute(webcamId);
@@ -45,13 +53,15 @@ export default async function handler(req, res) {
 
         return res.status(201).json(snapshot);
     } catch (error) {
-        console.error('Capture error:', error);
-
-        if (error.message.includes('not found')) {
-            return res.status(404).json({ error: error.message });
+        if (process.env.NODE_ENV === 'development') {
+            console.error('Capture error:', error);
         }
 
-        return res.status(500).json({ error: error.message });
+        if (error.message.includes('not found')) {
+            return res.status(404).json({ error: 'Webcam not found' });
+        }
+
+        return res.status(500).json({ error: 'Internal server error' });
     }
 }
 

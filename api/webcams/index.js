@@ -1,11 +1,10 @@
 import { prisma } from '../../lib/prisma.js';
 import { getSignedS3Url } from '../../lib/s3.js';
+import { corsHeaders, schemas } from '../../lib/middleware.js';
 
 export default async function handler(req, res) {
     // Enable CORS
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    corsHeaders(req, res);
 
     if (req.method === 'OPTIONS') {
         return res.status(200).end();
@@ -49,12 +48,17 @@ export default async function handler(req, res) {
         }
 
         if (req.method === 'POST') {
-            // Add a new webcam (or update if URL already exists)
-            const { name, url, refreshRate } = req.body;
+            // Validate request body
+            const validation = schemas.addWebcam.safeParse(req.body);
 
-            if (!name || !url) {
-                return res.status(400).json({ error: 'Name and URL are required' });
+            if (!validation.success) {
+                return res.status(400).json({
+                    error: 'Validation failed',
+                    details: validation.error.errors,
+                });
             }
+
+            const { name, url, refreshRate } = validation.data;
 
             const webcam = await prisma.webcam.upsert({
                 where: { url },
@@ -75,7 +79,10 @@ export default async function handler(req, res) {
 
         return res.status(405).json({ error: 'Method not allowed' });
     } catch (error) {
-        console.error('API Error:', error);
+        // Don't expose internal error details
+        if (process.env.NODE_ENV === 'development') {
+            console.error('API Error:', error);
+        }
         return res.status(500).json({ error: 'Internal server error' });
     }
 }

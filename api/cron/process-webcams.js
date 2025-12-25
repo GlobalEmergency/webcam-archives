@@ -22,13 +22,14 @@ const processAllWebcamsUseCase = new ProcessAllWebcamsUseCase(
 );
 
 export default async function handler(req, res) {
-    // Basic security for Vercel Cron (optional but recommended)
-    // if (process.env.NODE_ENV === 'production') {
-    //     const authHeader = req.headers.authorization;
-    //     if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    //         return res.status(401).json({ error: 'Unauthorized' });
-    //     }
-    // }
+    // Verify cron authentication
+    const authHeader = req.headers.authorization;
+    const cronSecret = process.env.CRON_SECRET;
+
+    // In production, require CRON_SECRET. In development, allow if CRON_SECRET is not set.
+    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
 
     try {
         const results = await processAllWebcamsUseCase.execute();

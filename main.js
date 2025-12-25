@@ -64,80 +64,145 @@ async function loadWebcams() {
 
 // Render Webcams
 function renderWebcams() {
+  // Clear existing content
+  webcamsGrid.innerHTML = '';
+
   if (webcams.length === 0) {
-    webcamsGrid.innerHTML = `
-      <div class="empty-state">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-          <circle cx="12" cy="13" r="4"/>
-        </svg>
-        <h3>No hay webcams configuradas</h3>
-        <p>Añade tu primera webcam para comenzar el monitoreo</p>
-      </div>
+    const emptyState = document.createElement('div');
+    emptyState.className = 'empty-state';
+    emptyState.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <h3>No hay webcams configuradas</h3>
+      <p>Añade tu primera webcam para comenzar el monitoreo</p>
     `;
+    webcamsGrid.appendChild(emptyState);
     return;
   }
 
-  webcamsGrid.innerHTML = webcams.map(webcam => {
+  webcams.forEach(webcam => {
     const latestSnapshot = webcam.snapshots?.[0];
     const imageUrl = latestSnapshot?.s3Url || 'https://via.placeholder.com/400x250?text=No+Image';
     const detectedTime = latestSnapshot?.detectedDatetime || 'Sin detectar';
     const capturedAt = latestSnapshot ? formatDate(new Date(latestSnapshot.capturedAt)) : '--';
 
-    return `
-      <div class="webcam-card" data-id="${webcam.id}">
-        <div class="webcam-image-container" onclick="openLightbox('${webcam.id}')" style="cursor: pointer" title="Ver imagen en grande">
-          <img src="${imageUrl}" alt="${webcam.name}" class="webcam-image" loading="lazy">
-          <div class="webcam-overlay">
-            <div class="webcam-datetime">📅 ${detectedTime}</div>
-          </div>
-        </div>
-        <div class="webcam-info">
-          <div class="webcam-header">
-            <h3 class="webcam-name">${webcam.name}</h3>
-            <span class="webcam-status">
-              <span class="status-dot"></span>
-              Activa
-            </span>
-          </div>
-          <div class="webcam-meta">
-            <div class="webcam-meta-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
-              </svg>
-              ${Math.floor(webcam.refreshRate / 60)} min
-            </div>
-            <div class="webcam-meta-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-              ${capturedAt}
-            </div>
-          </div>
-          <div class="webcam-actions">
-            <button class="btn btn-secondary btn-small" onclick="captureSnapshot('${webcam.id}')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                <circle cx="12" cy="13" r="4"/>
-              </svg>
-              Capturar
-            </button>
-            <button class="btn btn-primary btn-small" onclick="showHistory('${webcam.id}', '${webcam.name}')">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <polyline points="1 4 1 10 7 10"/>
-                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
-              </svg>
-              Historial
-            </button>
-          </div>
-        </div>
-      </div>
+    // Create card element
+    const card = document.createElement('div');
+    card.className = 'webcam-card';
+    card.dataset.id = webcam.id;
+
+    // Create image container
+    const imageContainer = document.createElement('div');
+    imageContainer.className = 'webcam-image-container';
+    imageContainer.style.cursor = 'pointer';
+    imageContainer.title = 'Ver imagen en grande';
+    imageContainer.onclick = () => openLightbox(webcam.id);
+
+    const img = document.createElement('img');
+    img.src = imageUrl;
+    img.alt = webcam.name;
+    img.className = 'webcam-image';
+    img.loading = 'lazy';
+
+    const overlay = document.createElement('div');
+    overlay.className = 'webcam-overlay';
+    const datetime = document.createElement('div');
+    datetime.className = 'webcam-datetime';
+    datetime.textContent = `📅 ${detectedTime}`;
+    overlay.appendChild(datetime);
+
+    imageContainer.appendChild(img);
+    imageContainer.appendChild(overlay);
+
+    // Create info section
+    const info = document.createElement('div');
+    info.className = 'webcam-info';
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'webcam-header';
+    const name = document.createElement('h3');
+    name.className = 'webcam-name';
+    name.textContent = webcam.name;
+    const status = document.createElement('span');
+    status.className = 'webcam-status';
+    status.innerHTML = '<span class="status-dot"></span>Activa';
+    header.appendChild(name);
+    header.appendChild(status);
+
+    // Meta
+    const meta = document.createElement('div');
+    meta.className = 'webcam-meta';
+
+    const metaItem1 = document.createElement('div');
+    metaItem1.className = 'webcam-meta-item';
+    metaItem1.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
     `;
-  }).join('');
+    const refreshText = document.createTextNode(`${Math.floor(webcam.refreshRate / 60)} min`);
+    metaItem1.appendChild(refreshText);
+
+    const metaItem2 = document.createElement('div');
+    metaItem2.className = 'webcam-meta-item';
+    metaItem2.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+    `;
+    const capturedText = document.createTextNode(capturedAt);
+    metaItem2.appendChild(capturedText);
+
+    meta.appendChild(metaItem1);
+    meta.appendChild(metaItem2);
+
+    // Actions
+    const actions = document.createElement('div');
+    actions.className = 'webcam-actions';
+
+    const captureBtn = document.createElement('button');
+    captureBtn.className = 'btn btn-secondary btn-small';
+    captureBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      Capturar
+    `;
+    captureBtn.onclick = () => captureSnapshot(webcam.id);
+
+    const historyBtn = document.createElement('button');
+    historyBtn.className = 'btn btn-primary btn-small';
+    historyBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <polyline points="1 4 1 10 7 10"/>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+      </svg>
+      Historial
+    `;
+    historyBtn.onclick = () => showHistory(webcam.id, webcam.name);
+
+    actions.appendChild(captureBtn);
+    actions.appendChild(historyBtn);
+
+    // Assemble info section
+    info.appendChild(header);
+    info.appendChild(meta);
+    info.appendChild(actions);
+
+    // Assemble card
+    card.appendChild(imageContainer);
+    card.appendChild(info);
+
+    webcamsGrid.appendChild(card);
+  });
 }
 
 // Update Stats
@@ -201,62 +266,55 @@ window.captureSnapshot = async function (webcamId) {
   }
 };
 
-// Show History
-window.showHistory = async function (webcamId, webcamName) {
-  currentWebcamId = webcamId;
-  document.getElementById('historyTitle').textContent = `Historial - ${webcamName}`;
+// Note: showHistory function is defined later in the file (line ~375) with full history viewer implementation
 
-  try {
-    const response = await fetch(`${API_BASE}/webcams/${webcamId}/history?limit=20`);
-    const data = await response.json();
+// Auto Refresh with smart polling
+let refreshInterval = null;
+let lastWebcamsHash = null;
 
-    renderHistory(data.snapshots);
-    openModal(historyModal);
-  } catch (error) {
-    console.error('Error:', error);
-    showError('Error al cargar el historial');
-  }
-};
-
-// Render History
-function renderHistory(snapshots) {
-  const timeline = document.getElementById('historyTimeline');
-
-  if (snapshots.length === 0) {
-    timeline.innerHTML = `
-      <div class="empty-state">
-        <p>No hay capturas en el historial</p>
-      </div>
-    `;
-    return;
+function startAutoRefresh() {
+  // Clear existing interval if any
+  if (refreshInterval) {
+    clearInterval(refreshInterval);
   }
 
-  timeline.innerHTML = snapshots.map(snapshot => `
-    <div class="history-item" onclick="window.open('${snapshot.s3Url}', '_blank')">
-      <img src="${snapshot.s3Url}" alt="Snapshot" class="history-thumbnail">
-      <div class="history-details">
-        <div class="history-time">
-          📅 ${formatDate(new Date(snapshot.capturedAt))}
-        </div>
-        ${snapshot.detectedDatetime ? `
-          <div class="history-detected">
-            🤖 Detectado: ${snapshot.detectedDatetime}
-          </div>
-        ` : ''}
-        <div class="history-meta">
-          ${snapshot.width}x${snapshot.height} · ${formatBytes(snapshot.fileSize)}
-        </div>
-      </div>
-    </div>
-  `).join('');
+  // Refresh every 5 minutes when tab is active
+  refreshInterval = setInterval(async () => {
+    // Only refresh if tab is visible
+    if (document.hidden) {
+      return;
+    }
+
+    try {
+      // Check if there are updates before full reload
+      const response = await fetch(`${API_BASE}/webcams`);
+      const newWebcams = await response.json();
+
+      // Create a simple hash of webcam states
+      const newHash = createWebcamsHash(newWebcams);
+
+      // Only update UI if there are changes
+      if (newHash !== lastWebcamsHash) {
+        webcams = newWebcams;
+        renderWebcams();
+        updateStats();
+        lastWebcamsHash = newHash;
+      }
+    } catch (error) {
+      console.error('Auto-refresh error:', error);
+    }
+  }, 5 * 60 * 1000);
+
+  // Initialize hash on first load
+  lastWebcamsHash = createWebcamsHash(webcams);
 }
 
-// Auto Refresh
-function startAutoRefresh() {
-  // Refresh every 5 minutes
-  setInterval(() => {
-    loadWebcams();
-  }, 5 * 60 * 1000);
+// Create a simple hash of webcam states to detect changes
+function createWebcamsHash(webcamsList) {
+  return webcamsList.map(w => {
+    const latestSnapshot = w.snapshots?.[0];
+    return `${w.id}-${latestSnapshot?.capturedAt || 'none'}`;
+  }).join('|');
 }
 
 // Utility Functions
@@ -372,17 +430,20 @@ function updateHistoryView() {
 
 // Render Timeline
 function renderTimeline() {
-  hvTimeline.innerHTML = currentHistorySnapshots.map((snap, index) => {
+  hvTimeline.innerHTML = '';
+
+  currentHistorySnapshots.forEach((snap, index) => {
     const date = new Date(snap.capturedAt);
     const timeShort = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    return `
-      <div class="hv-point ${index === 0 ? 'active' : ''}" 
-           data-index="${index}"
-           data-time="${timeShort}"
-           onclick="jumpToHistoryIndex(${index})">
-      </div>
-    `;
-  }).join('');
+
+    const point = document.createElement('div');
+    point.className = index === 0 ? 'hv-point active' : 'hv-point';
+    point.dataset.index = index;
+    point.dataset.time = timeShort;
+    point.onclick = () => jumpToHistoryIndex(index);
+
+    hvTimeline.appendChild(point);
+  });
 }
 
 // Update Active Point in Timeline
