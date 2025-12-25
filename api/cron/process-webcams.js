@@ -11,34 +11,34 @@ const imageStorage = new ImageStorage();
 const imageProcessor = new ImageProcessor();
 const webcamFetcher = new WebcamFetcher();
 const captureSnapshotUseCase = new CaptureSnapshotUseCase(
-    webcamRepository,
-    imageStorage,
-    imageProcessor,
-    webcamFetcher
+  webcamRepository,
+  imageStorage,
+  imageProcessor,
+  webcamFetcher
 );
 const processAllWebcamsUseCase = new ProcessAllWebcamsUseCase(
-    webcamRepository,
-    captureSnapshotUseCase
+  webcamRepository,
+  captureSnapshotUseCase
 );
 
 export default async function handler(req, res) {
-    // Verify cron authentication
-    const authHeader = req.headers.authorization;
-    const cronSecret = process.env.CRON_SECRET;
+  // Verify cron authentication
+  const authHeader = req.headers.authorization;
+  const cronSecret = process.env.CRON_SECRET;
 
-    // In production, require CRON_SECRET. In development, allow if CRON_SECRET is not set.
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-        return res.status(401).json({ error: 'Unauthorized' });
-    }
+  // In production, require CRON_SECRET. In development, allow if CRON_SECRET is not set.
+  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
 
-    try {
-        const results = await processAllWebcamsUseCase.execute();
-        return res.status(200).json({
-            message: 'Cron job completed',
-            results,
-        });
-    } catch (error) {
-        console.error('Cron job error:', error);
-        return res.status(500).json({ error: error.message });
-    }
+  try {
+    const results = await processAllWebcamsUseCase.execute();
+    return res.status(200).json({
+      message: 'Cron job completed',
+      results,
+    });
+  } catch (error) {
+    console.error('Cron job error:', error);
+    return res.status(500).json({ error: error.message });
+  }
 }

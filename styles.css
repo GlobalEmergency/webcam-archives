@@ -648,230 +648,230 @@ body::before {
     /* Optionally force 3 columns on very large screens if auto-fit is too aggressive */
     /* grid-template-columns: repeat(3, 1fr); */
   }
-}/* History Viewer (Immersive) */
+} /* History Viewer (Immersive) */
 .history-viewer {
-    position: fixed;
-    inset: 0;
-    z-index: 2500;
-    background: black;
-    display: flex;
-    flex-direction: column;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--transition-base);
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: black;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-base);
 }
 
 .history-viewer.active {
-    opacity: 1;
-    pointer-events: auto;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* Header */
 .hv-header {
-    height: 60px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 var(--spacing-md);
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
-    z-index: 2502;
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+  height: 60px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 var(--spacing-md);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
+  z-index: 2502;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
 }
 
 .hv-title {
-    color: white;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  color: white;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .hv-title h2 {
-    font-size: 1rem;
-    font-weight: 600;
-    margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
 }
 
 .hv-datetime {
-    font-size: 0.8rem;
-    color: hsla(0, 0%, 100%, 0.7);
-    font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: hsla(0, 0%, 100%, 0.7);
+  font-family: var(--font-mono);
 }
 
 .hv-close {
-    background: transparent;
-    border: none;
-    color: white;
-    cursor: pointer;
-    padding: 8px;
-    opacity: 0.8;
-    transition: opacity var(--transition-fast);
+  background: transparent;
+  border: none;
+  color: white;
+  cursor: pointer;
+  padding: 8px;
+  opacity: 0.8;
+  transition: opacity var(--transition-fast);
 }
 
 .hv-close:hover {
-    opacity: 1;
+  opacity: 1;
 }
 
 .hv-close svg {
-    width: 24px;
-    height: 24px;
+  width: 24px;
+  height: 24px;
 }
 
 /* Main Viewport */
 .hv-main {
-    flex: 1;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .hv-image-wrapper {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    touch-action: pan-y;
-    /* Allow vertical scroll related actions but capture horizontal */
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  /* Allow vertical scroll related actions but capture horizontal */
 }
 
 .hv-image {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    transition: transform 0.2s ease-out;
-    will-change: transform;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.2s ease-out;
+  will-change: transform;
 }
 
 /* Navigation Buttons (Desktop) */
 .hv-nav {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: white;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    backdrop-filter: blur(4px);
-    transition: all var(--transition-fast);
-    z-index: 2501;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: all var(--transition-fast);
+  z-index: 2501;
 }
 
 .hv-nav:hover {
-    background: rgba(255, 255, 255, 0.2);
-    transform: translateY(-50%) scale(1.1);
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-50%) scale(1.1);
 }
 
 .hv-nav svg {
-    width: 24px;
-    height: 24px;
+  width: 24px;
+  height: 24px;
 }
 
 .hv-nav.prev {
-    left: var(--spacing-md);
+  left: var(--spacing-md);
 }
 
 .hv-nav.next {
-    right: var(--spacing-md);
+  right: var(--spacing-md);
 }
 
 @media (max-width: 768px) {
-    .hv-nav {
-        display: none;
-    }
+  .hv-nav {
+    display: none;
+  }
 
-    /* Hide buttons on mobile, use swipe */
+  /* Hide buttons on mobile, use swipe */
 }
 
 /* Timeline */
 .hv-timeline-container {
-    height: 80px;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
-    display: flex;
-    align-items: center;
-    padding: 0 var(--spacing-md);
-    z-index: 2502;
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
+  height: 80px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--spacing-md);
+  z-index: 2502;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
 }
 
 .hv-timeline {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    /* Space between points */
-    overflow-x: auto;
-    width: 100%;
-    padding: 20px 0;
-    /* Touch padding */
-    scroll-snap-type: x mandatory;
-    -ms-overflow-style: none;
-    /* Hide scrollbar IE */
-    scrollbar-width: none;
-    /* Hide scrollbar Firefox */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Space between points */
+  overflow-x: auto;
+  width: 100%;
+  padding: 20px 0;
+  /* Touch padding */
+  scroll-snap-type: x mandatory;
+  -ms-overflow-style: none;
+  /* Hide scrollbar IE */
+  scrollbar-width: none;
+  /* Hide scrollbar Firefox */
 }
 
 .hv-timeline::-webkit-scrollbar {
-    display: none;
-    /* Hide scrollbar Chrome/Safari */
+  display: none;
+  /* Hide scrollbar Chrome/Safari */
 }
 
 .hv-point {
-    min-width: 8px;
-    height: 8px;
-    border-radius: 4px;
-    /* Pill shape or circle */
-    background: rgba(255, 255, 255, 0.3);
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    scroll-snap-align: center;
-    position: relative;
+  min-width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  /* Pill shape or circle */
+  background: rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  scroll-snap-align: center;
+  position: relative;
 }
 
 /* Active State */
 .hv-point.active {
-    min-width: 24px;
-    /* Active expands */
-    background: var(--color-primary);
-    box-shadow: 0 0 12px var(--color-primary-glow);
+  min-width: 24px;
+  /* Active expands */
+  background: var(--color-primary);
+  box-shadow: 0 0 12px var(--color-primary-glow);
 }
 
 /* Hover State */
 .hv-point:hover {
-    background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.8);
 }
 
 /* Tooltip on Hover */
 .hv-point::after {
-    content: attr(data-time);
-    position: absolute;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%) translateY(10px);
-    background: rgba(0, 0, 0, 0.8);
-    color: white;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.2s;
-    font-family: var(--font-mono);
+  content: attr(data-time);
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s;
+  font-family: var(--font-mono);
 }
 
 .hv-point:hover::after,
 .hv-point.active::after {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }

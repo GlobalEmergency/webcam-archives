@@ -32,7 +32,7 @@ export function WebcamGrid() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex h-64 items-center justify-center">
         <div className="text-white">Loading webcams...</div>
       </div>
     );
@@ -50,7 +50,7 @@ export function WebcamGrid() {
     return (
       <div className="glass rounded-lg p-12 text-center">
         <svg
-          className="mx-auto h-16 w-16 text-gray-400 mb-4"
+          className="mx-auto mb-4 h-16 w-16 text-gray-400"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -63,14 +63,14 @@ export function WebcamGrid() {
           />
           <circle cx="12" cy="13" r="4" />
         </svg>
-        <h3 className="text-xl font-semibold text-white mb-2">No webcams configured</h3>
+        <h3 className="mb-2 text-xl font-semibold text-white">No webcams configured</h3>
         <p className="text-gray-300">Add your first webcam to start monitoring</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {webcams.map((webcam) => (
         <WebcamCard key={webcam.id} webcam={webcam} onUpdate={loadWebcams} />
       ))}

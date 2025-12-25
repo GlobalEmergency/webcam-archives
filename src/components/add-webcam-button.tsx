@@ -34,9 +34,9 @@ export function AddWebcamButton() {
     return (
       <button
         onClick={() => setShowModal(true)}
-        className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center gap-2"
+        className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-medium text-white transition-colors hover:bg-purple-700"
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
         </svg>
         Add Webcam
@@ -45,37 +45,37 @@ export function AddWebcamButton() {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="glass rounded-lg p-6 w-full max-w-md">
-        <h2 className="text-2xl font-bold text-white mb-4">Add New Webcam</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+      <div className="glass w-full max-w-md rounded-lg p-6">
+        <h2 className="mb-4 text-2xl font-bold text-white">Add New Webcam</h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Name</label>
+            <label className="mb-1 block text-sm font-medium text-gray-300">Name</label>
             <input
               type="text"
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
               placeholder="Webcam name"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">URL</label>
+            <label className="mb-1 block text-sm font-medium text-gray-300">URL</label>
             <input
               type="url"
               required
               value={formData.url}
               onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
               placeholder="https://example.com/webcam.jpg"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">
+            <label className="mb-1 block text-sm font-medium text-gray-300">
               Refresh Rate (minutes)
             </label>
             <input
@@ -87,7 +87,7 @@ export function AddWebcamButton() {
               onChange={(e) =>
                 setFormData({ ...formData, refreshRate: parseInt(e.target.value) * 60 })
               }
-              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
 
@@ -95,13 +95,13 @@ export function AddWebcamButton() {
             <button
               type="button"
               onClick={() => setShowModal(false)}
-              className="flex-1 bg-white/10 hover:bg-white/20 text-white py-2 px-4 rounded-md font-medium transition-colors"
+              className="flex-1 rounded-md bg-white/10 px-4 py-2 font-medium text-white transition-colors hover:bg-white/20"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-md font-medium transition-colors"
+              className="flex-1 rounded-md bg-purple-600 px-4 py-2 font-medium text-white transition-colors hover:bg-purple-700"
             >
               Add
             </button>

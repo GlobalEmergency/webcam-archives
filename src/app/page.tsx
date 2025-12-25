@@ -9,7 +9,7 @@ export default async function Home() {
       <header className="mb-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-bold text-white mb-2">Webcam Archives</h1>
+            <h1 className="mb-2 text-4xl font-bold text-white">Webcam Archives</h1>
             <p className="text-gray-300">Monitor and archive webcam snapshots</p>
           </div>
           <AddWebcamButton />

@@ -5,18 +5,21 @@ This project has been migrated from Vite SPA + Express.js to Next.js 15 with Typ
 ## What Changed
 
 ### Frontend
+
 - **From**: Vanilla JavaScript (572 lines)
 - **To**: React 19 + TypeScript with modular components
 - **Styling**: Vanilla CSS → Tailwind CSS with utility classes
 - **State**: Global variables → React hooks (useState, useEffect)
 
 ### Backend
+
 - **From**: Express.js serverless functions
 - **To**: Next.js App Router API routes
 - **Preserved**: All business logic (use cases, repositories) - **SOLID principles maintained**
 - **TypeScript**: Full type safety across the stack
 
 ### Tooling
+
 - **Linting**: ESLint with Next.js + TypeScript rules
 - **Formatting**: Prettier with Tailwind plugin
 - **Testing**: Vitest configured (tests pending)
@@ -127,22 +130,26 @@ GOOGLE_CLOUD_API_KEY= # Optional
 ## Migration Benefits
 
 ### Security
+
 - ✅ Type safety prevents runtime errors
 - ✅ No XSS (React escapes by default)
 - ✅ Input validation with Zod (already implemented)
 
 ### Performance
+
 - ✅ Server components reduce client bundle
 - ✅ Image optimization with Next.js Image
 - ✅ Automatic code splitting
 
 ### Developer Experience
+
 - ✅ TypeScript autocomplete
 - ✅ ESLint catches bugs
 - ✅ Prettier auto-formats
 - ✅ Hot reload faster than Vite
 
 ### Maintainability
+
 - ✅ Component reusability
 - ✅ Clear separation of concerns
 - ✅ Type-safe APIs

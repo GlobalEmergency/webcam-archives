@@ -19,33 +19,33 @@ app.get('/api/webcams', (req, res) => webcamsHandler(req, res));
 app.post('/api/webcams', (req, res) => webcamsHandler(req, res));
 
 app.post('/api/webcams/:webcamId/capture', (req, res) => {
-    captureHandler(req, res);
+  captureHandler(req, res);
 });
 
 app.get('/api/webcams/:webcamId/history', (req, res) => {
-    historyHandler(req, res);
+  historyHandler(req, res);
 });
 
 app.get('/api/cron/process-webcams', (req, res) => {
-    cronHandler(req, res);
+  cronHandler(req, res);
 });
 
 // Start Vite dev server and integrate with Express
 async function startServer() {
-    const vite = await createViteServer({
-        server: { middlewareMode: true },
-        appType: 'spa',
-    });
+  const vite = await createViteServer({
+    server: { middlewareMode: true },
+    appType: 'spa',
+  });
 
-    app.use(vite.middlewares);
+  app.use(vite.middlewares);
 
-    app.listen(PORT, () => {
-        console.log(`🚀 Server running at http://localhost:${PORT}`);
-        console.log(`📡 API available at http://localhost:${PORT}/api`);
-    });
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running at http://localhost:${PORT}`);
+    console.log(`📡 API available at http://localhost:${PORT}/api`);
+  });
 }
 
 startServer().catch((err) => {
-    console.error('Failed to start server:', err);
-    process.exit(1);
+  console.error('Failed to start server:', err);
+  process.exit(1);
 });

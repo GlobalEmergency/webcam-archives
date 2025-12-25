@@ -16,6 +16,7 @@ GET /api/webcams
 ```
 
 **Response:**
+
 ```json
 [
   {
@@ -51,6 +52,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "id": "clr1234567890",
@@ -69,6 +71,7 @@ POST /api/webcams/{webcamId}/capture
 ```
 
 **Response:**
+
 ```json
 {
   "id": "cls9876543210",
@@ -90,6 +93,7 @@ GET /api/webcams/{webcamId}/history?limit=20&offset=0
 ```
 
 **Response:**
+
 ```json
 {
   "snapshots": [
@@ -112,11 +116,13 @@ GET /api/webcams/{webcamId}/history?limit=20&offset=0
 ## Ejemplos con cURL
 
 ### Listar webcams
+
 ```bash
 curl https://tu-dominio.vercel.app/api/webcams
 ```
 
 ### Añadir webcam
+
 ```bash
 curl -X POST https://tu-dominio.vercel.app/api/webcams \
   -H "Content-Type: application/json" \
@@ -128,11 +134,13 @@ curl -X POST https://tu-dominio.vercel.app/api/webcams \
 ```
 
 ### Capturar snapshot
+
 ```bash
 curl -X POST https://tu-dominio.vercel.app/api/webcams/clr1234567890/capture
 ```
 
 ### Ver historial
+
 ```bash
 curl "https://tu-dominio.vercel.app/api/webcams/clr1234567890/history?limit=10"
 ```
@@ -140,13 +148,14 @@ curl "https://tu-dominio.vercel.app/api/webcams/clr1234567890/history?limit=10"
 ## Ejemplos con JavaScript (Fetch)
 
 ### Listar webcams
+
 ```javascript
-const webcams = await fetch('/api/webcams')
-  .then(res => res.json());
+const webcams = await fetch('/api/webcams').then((res) => res.json());
 console.log(webcams);
 ```
 
 ### Añadir webcam
+
 ```javascript
 const newWebcam = await fetch('/api/webcams', {
   method: 'POST',
@@ -154,22 +163,23 @@ const newWebcam = await fetch('/api/webcams', {
   body: JSON.stringify({
     name: 'Nueva Webcam',
     url: 'https://example.com/cam.jpg',
-    refreshRate: 900
-  })
-}).then(res => res.json());
+    refreshRate: 900,
+  }),
+}).then((res) => res.json());
 ```
 
 ### Capturar snapshot
+
 ```javascript
 const snapshot = await fetch(`/api/webcams/${webcamId}/capture`, {
-  method: 'POST'
-}).then(res => res.json());
+  method: 'POST',
+}).then((res) => res.json());
 ```
 
 ### Ver historial
+
 ```javascript
-const history = await fetch(`/api/webcams/${webcamId}/history?limit=20`)
-  .then(res => res.json());
+const history = await fetch(`/api/webcams/${webcamId}/history?limit=20`).then((res) => res.json());
 ```
 
 ## Automatización con Cron
@@ -201,14 +211,13 @@ export default async function handler(req, res) {
   }
 
   const webcams = await prisma.webcam.findMany({ where: { active: true } });
-  
+
   const results = await Promise.all(
     webcams.map(async (webcam) => {
       try {
-        const response = await fetch(
-          `${process.env.VERCEL_URL}/api/webcams/${webcam.id}/capture`,
-          { method: 'POST' }
-        );
+        const response = await fetch(`${process.env.VERCEL_URL}/api/webcams/${webcam.id}/capture`, {
+          method: 'POST',
+        });
         return { webcamId: webcam.id, success: response.ok };
       } catch (error) {
         return { webcamId: webcam.id, success: false, error: error.message };
@@ -233,6 +242,7 @@ export default async function handler(req, res) {
 ## Rate Limiting
 
 Vercel tiene límites por defecto:
+
 - **Hobby**: 100 requests/10 segundos
 - **Pro**: 600 requests/10 segundos
 

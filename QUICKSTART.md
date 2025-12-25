@@ -3,6 +3,7 @@
 ## 🚀 Inicio Rápido (5 minutos)
 
 ### 1. Instalar dependencias
+
 ```bash
 npm install
 ```

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma.js';
 import { getSignedS3Url } from '../../../../lib/s3.js';
-import { corsHeaders, schemas } from '../../../../lib/middleware.js';
+import { schemas } from '../../../../lib/middleware.js';
 
 export async function GET() {
   try {

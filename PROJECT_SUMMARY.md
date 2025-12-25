@@ -41,6 +41,7 @@ temporal-equinox/
 ## 🎯 Características Implementadas
 
 ### Backend (Serverless Functions)
+
 ✅ API REST con Vercel Functions
 ✅ Integración con PostgreSQL via Prisma ORM
 ✅ Upload automático a AWS S3
@@ -49,6 +50,7 @@ temporal-equinox/
 ✅ Historial paginado
 
 ### Frontend
+
 ✅ Diseño moderno con tema oscuro vibrante
 ✅ Glassmorphism y gradientes dinámicos
 ✅ Animaciones suaves y micro-interacciones
@@ -59,6 +61,7 @@ temporal-equinox/
 ✅ Stats dashboard
 
 ### Base de Datos
+
 ✅ Modelo Webcam (nombre, URL, tasa de refresco)
 ✅ Modelo Snapshot (imagen S3, metadata, OCR)
 ✅ Relaciones y índices optimizados
@@ -113,16 +116,19 @@ Sigue la guía en `DEPLOYMENT.md`:
 ## 🔑 Servicios Necesarios
 
 ### Obligatorios:
+
 - ✅ **PostgreSQL** - Lo proporcionarás tú
 - ✅ **AWS S3** - Para almacenar imágenes
 
 ### Opcionales:
+
 - ⚠️ **Google Cloud Vision API** - Para OCR de fecha/hora
   - Sin esto, el sistema funcionará pero no detectará fecha/hora en las imágenes
 
 ## 💡 Funcionalidades Clave
 
 ### Captura de Webcams
+
 1. Usuario añade webcam con URL y tasa de refresco
 2. Click en "Capturar" descarga la imagen
 3. Sistema procesa con OCR para detectar fecha/hora
@@ -130,18 +136,21 @@ Sigue la guía en `DEPLOYMENT.md`:
 5. Guarda metadata en PostgreSQL
 
 ### Historial
+
 - Cada webcam tiene su historial de capturas
 - Paginado para optimizar rendimiento
 - Click en snapshot abre imagen en S3
 - Muestra fecha detectada por OCR
 
 ### Auto-refresh
+
 - Frontend se actualiza cada 5 minutos
 - Puedes configurar captura automática con cron jobs
 
 ## 🎨 Diseño
 
 El diseño utiliza:
+
 - **Tema oscuro vibrante** con gradientes púrpura/cyan
 - **Glassmorphism** con blur y transparencias
 - **Animaciones suaves** en hover y transiciones
@@ -163,15 +172,18 @@ Para 2-3 webcams capturando cada 15-30 min:
 ## 🐛 Troubleshooting
 
 ### "Cannot connect to database"
+
 - Verifica `DATABASE_URL` en `.env`
 - Asegúrate de que la BD esté accesible
 
 ### "AWS Access Denied"
+
 - Verifica credenciales AWS
 - Confirma permisos del bucket
 - Revisa configuración CORS
 
 ### "OCR not working"
+
 - Es opcional, el sistema funciona sin OCR
 - Verifica `GOOGLE_CLOUD_API_KEY`
 - Confirma que Cloud Vision API esté habilitada
@@ -185,6 +197,7 @@ Para 2-3 webcams capturando cada 15-30 min:
 ## 🎉 ¡Listo para Usar!
 
 El proyecto está completamente configurado y listo para:
+
 1. Desarrollo local
 2. Despliegue en Vercel
 3. Escalado futuro

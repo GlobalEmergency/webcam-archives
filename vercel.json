@@ -1,9 +1,9 @@
 {
-    "buildCommand": "prisma generate && npm run build",
-    "crons": [
-        {
-            "path": "/api/cron/process-webcams",
-            "schedule": "*/15 * * * *"
-        }
-    ]
+  "buildCommand": "prisma generate && npm run build",
+  "crons": [
+    {
+      "path": "/api/cron/process-webcams",
+      "schedule": "*/15 * * * *"
+    }
+  ]
 }

@@ -3,6 +3,7 @@
 ## Paso 1: Preparar el Repositorio
 
 1. Inicializa Git (si no lo has hecho):
+
 ```bash
 git init
 git add .
@@ -10,6 +11,7 @@ git commit -m "Initial commit: Temporal Equinox webcam monitoring system"
 ```
 
 2. Sube a GitHub/GitLab:
+
 ```bash
 git remote add origin https://github.com/tu-usuario/temporal-equinox.git
 git push -u origin main
@@ -34,6 +36,7 @@ git push -u origin main
 ### Opción B: PostgreSQL Externo
 
 Si ya tienes una base de datos PostgreSQL:
+
 1. Ve a "Settings" → "Environment Variables"
 2. Añade `DATABASE_URL` con tu connection string:
    ```
@@ -94,26 +97,31 @@ GOOGLE_CLOUD_API_KEY=tu_api_key
 Después de configurar las variables de entorno:
 
 1. Instala Vercel CLI:
+
 ```bash
 npm i -g vercel
 ```
 
 2. Enlaza tu proyecto local:
+
 ```bash
 vercel link
 ```
 
 3. Descarga las variables de entorno:
+
 ```bash
 vercel env pull .env
 ```
 
 4. Ejecuta las migraciones:
+
 ```bash
 npx prisma migrate deploy
 ```
 
 5. (Opcional) Ejecuta el seed:
+
 ```bash
 node prisma/seed.js
 ```
@@ -137,6 +145,7 @@ O simplemente haz push a tu repositorio y Vercel desplegará automáticamente.
 ## Troubleshooting
 
 ### Error: "Prisma Client not generated"
+
 ```bash
 vercel env pull .env
 npx prisma generate
@@ -144,15 +153,18 @@ vercel --prod
 ```
 
 ### Error: "Cannot connect to database"
+
 - Verifica que `DATABASE_URL` esté correctamente configurada
 - Si usas Vercel Postgres, asegúrate de que esté en la misma región
 
 ### Error: "AWS S3 Access Denied"
+
 - Verifica las credenciales AWS
 - Revisa los permisos del bucket
 - Confirma que el bucket existe
 
 ### Las imágenes no se muestran
+
 - Verifica la configuración CORS del bucket S3
 - Asegúrate de que las URLs de S3 sean públicas o usa signed URLs
 
@@ -170,6 +182,7 @@ vercel --prod
 - **Google Cloud Vision**: 1000 requests/mes gratis, luego $1.50/1000 requests
 
 Para un proyecto pequeño con 2-3 webcams capturando cada 15-30 min:
+
 - ~8,640 capturas/mes
 - ~2-3GB almacenamiento S3/mes
 - Costo estimado: $0.50 - $2.00/mes

@@ -34,8 +34,12 @@ function setupEventListeners() {
   addWebcamForm.addEventListener('submit', handleAddWebcam);
 
   // Close modal on overlay click
-  addWebcamModal.querySelector('.modal-overlay').addEventListener('click', () => closeModalFn(addWebcamModal));
-  historyModal.querySelector('.modal-overlay').addEventListener('click', () => closeModalFn(historyModal));
+  addWebcamModal
+    .querySelector('.modal-overlay')
+    .addEventListener('click', () => closeModalFn(addWebcamModal));
+  historyModal
+    .querySelector('.modal-overlay')
+    .addEventListener('click', () => closeModalFn(historyModal));
 }
 
 // Modal Functions
@@ -82,7 +86,7 @@ function renderWebcams() {
     return;
   }
 
-  webcams.forEach(webcam => {
+  webcams.forEach((webcam) => {
     const latestSnapshot = webcam.snapshots?.[0];
     const imageUrl = latestSnapshot?.s3Url || 'https://via.placeholder.com/400x250?text=No+Image';
     const detectedTime = latestSnapshot?.detectedDatetime || 'Sin detectar';
@@ -213,7 +217,10 @@ function updateStats() {
   totalSnapshotsEl.textContent = totalSnaps;
 
   const now = new Date();
-  lastUpdateEl.textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  lastUpdateEl.textContent = now.toLocaleTimeString('es-ES', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 // Add Webcam
@@ -279,31 +286,34 @@ function startAutoRefresh() {
   }
 
   // Refresh every 5 minutes when tab is active
-  refreshInterval = setInterval(async () => {
-    // Only refresh if tab is visible
-    if (document.hidden) {
-      return;
-    }
-
-    try {
-      // Check if there are updates before full reload
-      const response = await fetch(`${API_BASE}/webcams`);
-      const newWebcams = await response.json();
-
-      // Create a simple hash of webcam states
-      const newHash = createWebcamsHash(newWebcams);
-
-      // Only update UI if there are changes
-      if (newHash !== lastWebcamsHash) {
-        webcams = newWebcams;
-        renderWebcams();
-        updateStats();
-        lastWebcamsHash = newHash;
+  refreshInterval = setInterval(
+    async () => {
+      // Only refresh if tab is visible
+      if (document.hidden) {
+        return;
       }
-    } catch (error) {
-      console.error('Auto-refresh error:', error);
-    }
-  }, 5 * 60 * 1000);
+
+      try {
+        // Check if there are updates before full reload
+        const response = await fetch(`${API_BASE}/webcams`);
+        const newWebcams = await response.json();
+
+        // Create a simple hash of webcam states
+        const newHash = createWebcamsHash(newWebcams);
+
+        // Only update UI if there are changes
+        if (newHash !== lastWebcamsHash) {
+          webcams = newWebcams;
+          renderWebcams();
+          updateStats();
+          lastWebcamsHash = newHash;
+        }
+      } catch (error) {
+        console.error('Auto-refresh error:', error);
+      }
+    },
+    5 * 60 * 1000
+  );
 
   // Initialize hash on first load
   lastWebcamsHash = createWebcamsHash(webcams);
@@ -311,10 +321,12 @@ function startAutoRefresh() {
 
 // Create a simple hash of webcam states to detect changes
 function createWebcamsHash(webcamsList) {
-  return webcamsList.map(w => {
-    const latestSnapshot = w.snapshots?.[0];
-    return `${w.id}-${latestSnapshot?.capturedAt || 'none'}`;
-  }).join('|');
+  return webcamsList
+    .map((w) => {
+      const latestSnapshot = w.snapshots?.[0];
+      return `${w.id}-${latestSnapshot?.capturedAt || 'none'}`;
+    })
+    .join('|');
 }
 
 // Utility Functions
@@ -333,7 +345,7 @@ function formatBytes(bytes) {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
 }
 
 function showSuccess(message) {
@@ -389,7 +401,6 @@ window.showHistory = async function (webcamId, webcamName) {
     // Show Viewer
     historyViewer.classList.add('active');
     document.body.style.overflow = 'hidden';
-
   } catch (error) {
     console.error('Error loading history:', error);
     showError('Error al cargar el historial');
@@ -505,26 +516,30 @@ if (historyViewer) {
 
   // Mouse Wheel Support (Debounced)
   let wheelTimeout;
-  historyViewer.addEventListener('wheel', (e) => {
-    // Prevent default scrolling only if we are handling the switch
-    // However, historyViewer might have its own scrollable content.
-    // Assuming the viewer handles webcam switching as a primary action when not zooming.
-    // For this context, standard scroll switches cams.
+  historyViewer.addEventListener(
+    'wheel',
+    (e) => {
+      // Prevent default scrolling only if we are handling the switch
+      // However, historyViewer might have its own scrollable content.
+      // Assuming the viewer handles webcam switching as a primary action when not zooming.
+      // For this context, standard scroll switches cams.
 
-    if (wheelTimeout) return;
+      if (wheelTimeout) return;
 
-    wheelTimeout = setTimeout(() => {
-      wheelTimeout = null;
-    }, 500); // 500ms debounce to prevent rapid switching
+      wheelTimeout = setTimeout(() => {
+        wheelTimeout = null;
+      }, 500); // 500ms debounce to prevent rapid switching
 
-    if (e.deltaY > 0) {
-      // Scroll Down -> Next Webcam
-      switchWebcam(1);
-    } else if (e.deltaY < 0) {
-      // Scroll Up -> Prev Webcam
-      switchWebcam(-1);
-    }
-  }, { passive: true });
+      if (e.deltaY > 0) {
+        // Scroll Down -> Next Webcam
+        switchWebcam(1);
+      } else if (e.deltaY < 0) {
+        // Scroll Up -> Prev Webcam
+        switchWebcam(-1);
+      }
+    },
+    { passive: true }
+  );
 
   // Swipe Support (Touch)
   // Swipe Support (Touch)
@@ -536,16 +551,24 @@ if (historyViewer) {
 
   const imageWrapper = document.getElementById('hvImageWrapper');
 
-  imageWrapper.addEventListener('touchstart', (e) => {
-    touchStartX = e.changedTouches[0].screenX;
-    touchStartY = e.changedTouches[0].screenY;
-  }, { passive: true });
+  imageWrapper.addEventListener(
+    'touchstart',
+    (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    },
+    { passive: true }
+  );
 
-  imageWrapper.addEventListener('touchend', (e) => {
-    touchEndX = e.changedTouches[0].screenX;
-    touchEndY = e.changedTouches[0].screenY;
-    handleSwipe();
-  }, { passive: true });
+  imageWrapper.addEventListener(
+    'touchend',
+    (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      touchEndY = e.changedTouches[0].screenY;
+      handleSwipe();
+    },
+    { passive: true }
+  );
 
   function handleSwipe() {
     const diffX = touchStartX - touchEndX;
@@ -580,7 +603,7 @@ if (historyViewer) {
   function switchWebcam(direction) {
     if (!currentWebcamId || webcams.length === 0) return;
 
-    const currentIndex = webcams.findIndex(w => w.id === currentWebcamId);
+    const currentIndex = webcams.findIndex((w) => w.id === currentWebcamId);
     if (currentIndex === -1) return;
 
     let newIndex = currentIndex + direction;
@@ -599,10 +622,9 @@ if (historyViewer) {
   }
 }
 
-
 // Re-mapping Open Lightbox to just open History for that cam
 window.openLightbox = function (webcamId) {
-  const webcam = webcams.find(w => w.id === webcamId);
+  const webcam = webcams.find((w) => w.id === webcamId);
   if (webcam) {
     showHistory(webcamId, webcam.name);
   }
@@ -622,7 +644,6 @@ function navigateLightbox(direction) {
 }
 
 // Lightbox Event Listeners
-
 
 // Initialize app when DOM is ready
 if (document.readyState === 'loading') {
