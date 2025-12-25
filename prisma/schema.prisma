@@ -31,6 +31,7 @@ model Snapshot {
   fileSize        Int?      @map("file_size")
   width           Int?
   height          Int?
+  imageHash       String?   @map("image_hash")
 
   @@index([webcamId])
   @@index([capturedAt])
