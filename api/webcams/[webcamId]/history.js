@@ -14,8 +14,7 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    const { webcamId } = req.params;
-    const { limit = '50', offset = '0' } = req.query;
+    const { webcamId, limit = '50', offset = '0' } = req.query;
 
     try {
         const snapshots = await prisma.snapshot.findMany({
