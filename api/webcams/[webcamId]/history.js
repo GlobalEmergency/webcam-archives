@@ -1,4 +1,5 @@
 import { prisma } from '../../../lib/prisma.js';
+import { getSignedS3Url } from '../../../lib/s3.js';
 
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -28,8 +29,21 @@ export default async function handler(req, res) {
             where: { webcamId },
         });
 
+        const snapshotsWithSignedUrls = await Promise.all(snapshots.map(async (snapshot) => {
+            const keyToSign = snapshot.s3Key || snapshot.s3Url;
+            const signedUrl = await getSignedS3Url(keyToSign);
+
+            if (signedUrl) {
+                return {
+                    ...snapshot,
+                    s3Url: signedUrl
+                };
+            }
+            return snapshot;
+        }));
+
         return res.status(200).json({
-            snapshots,
+            snapshots: snapshotsWithSignedUrls,
             total,
             limit: parseInt(limit),
             offset: parseInt(offset),

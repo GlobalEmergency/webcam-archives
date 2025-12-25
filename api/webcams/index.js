@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js';
+import { getSignedS3Url } from '../../lib/s3.js';
 
 export default async function handler(req, res) {
     // Enable CORS
@@ -23,7 +24,28 @@ export default async function handler(req, res) {
                 },
             });
 
-            return res.status(200).json(webcams);
+            // Generate signed URLs for latest snapshots
+            const webcamsWithSignedUrls = await Promise.all(webcams.map(async (webcam) => {
+                if (webcam.snapshots && webcam.snapshots.length > 0) {
+                    const snapshot = webcam.snapshots[0];
+                    // Prefer using the s3Key if available, otherwise fallback to parsing s3Url
+                    const keyToSign = snapshot.s3Key || snapshot.s3Url;
+                    const signedUrl = await getSignedS3Url(keyToSign);
+
+                    if (signedUrl) {
+                        return {
+                            ...webcam,
+                            snapshots: [{
+                                ...snapshot,
+                                s3Url: signedUrl
+                            }]
+                        };
+                    }
+                }
+                return webcam;
+            }));
+
+            return res.status(200).json(webcamsWithSignedUrls);
         }
 
         if (req.method === 'POST') {

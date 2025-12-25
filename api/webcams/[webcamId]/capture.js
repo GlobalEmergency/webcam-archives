@@ -3,6 +3,7 @@ import { ImageStorage } from '../../../lib/storage/ImageStorage.js';
 import { ImageProcessor } from '../../../lib/processors/ImageProcessor.js';
 import { WebcamFetcher } from '../../../lib/fetchers/WebcamFetcher.js';
 import { CaptureSnapshotUseCase } from '../../../lib/use-cases/CaptureSnapshotUseCase.js';
+import { getSignedS3Url } from '../../../lib/s3.js';
 
 // Dependency Injection (simplified for JS)
 const webcamRepository = new WebcamRepository();
@@ -33,6 +34,15 @@ export default async function handler(req, res) {
 
     try {
         const snapshot = await captureSnapshotUseCase.execute(webcamId);
+
+        // Generate signed URL for the response
+        const keyToSign = snapshot.s3Key || snapshot.s3Url;
+        const signedUrl = await getSignedS3Url(keyToSign);
+
+        if (signedUrl) {
+            snapshot.s3Url = signedUrl;
+        }
+
         return res.status(201).json(snapshot);
     } catch (error) {
         console.error('Capture error:', error);
