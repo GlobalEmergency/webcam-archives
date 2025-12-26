@@ -131,10 +131,7 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
       // Pinch to zoom
       const touch1 = e.touches[0];
       const touch2 = e.touches[1];
-      const distance = Math.hypot(
-        touch1.clientX - touch2.clientX,
-        touch1.clientY - touch2.clientY
-      );
+      const distance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
       initialDistance.current = distance;
       lastZoom.current = zoom;
     } else if (e.touches.length === 1) {
@@ -148,10 +145,7 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
       // Pinch to zoom
       const touch1 = e.touches[0];
       const touch2 = e.touches[1];
-      const distance = Math.hypot(
-        touch1.clientX - touch2.clientX,
-        touch1.clientY - touch2.clientY
-      );
+      const distance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
       const scale = distance / initialDistance.current;
       const newZoom = Math.min(Math.max(lastZoom.current * scale, 1), 5);
       setZoom(newZoom);
@@ -289,7 +283,10 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
               +
             </button>
             {zoom > 1 && (
-              <button onClick={resetZoom} className="ml-2 text-xs text-purple-400 hover:text-purple-300">
+              <button
+                onClick={resetZoom}
+                className="ml-2 text-xs text-purple-400 hover:text-purple-300"
+              >
                 Reset
               </button>
             )}
@@ -301,7 +298,12 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
             aria-label="Close"
           >
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -353,8 +355,18 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
             className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
             title="Cámara anterior (↑)"
           >
-            <svg className="h-6 w-6 rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            <svg
+              className="h-6 w-6 rotate-90"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
             </svg>
           </button>
         )}
@@ -365,8 +377,18 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
             className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
             title="Siguiente cámara (↓)"
           >
-            <svg className="h-6 w-6 -rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            <svg
+              className="h-6 w-6 -rotate-90"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
             </svg>
           </button>
         )}
