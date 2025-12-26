@@ -6,6 +6,7 @@ import { WebcamFetcher } from '../../../../../../lib/fetchers/WebcamFetcher.js';
 import { CaptureSnapshotUseCase } from '../../../../../../lib/use-cases/CaptureSnapshotUseCase.js';
 import { getSignedS3Url } from '../../../../../../lib/s3.js';
 import { schemas } from '../../../../../../lib/middleware.js';
+import { requireAdmin } from '../../../../../../lib/auth-middleware';
 
 // Dependency Injection following SOLID principles
 const webcamRepository = new WebcamRepository();
@@ -23,6 +24,12 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ webcamId: string }> }
 ) {
+  // Require admin role
+  const authError = requireAdmin(request);
+  if (authError) {
+    return authError;
+  }
+
   try {
     const { webcamId } = await params;
 

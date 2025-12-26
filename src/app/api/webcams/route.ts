@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma.js';
 import { getSignedS3Url } from '../../../../lib/s3.js';
 import { schemas } from '../../../../lib/middleware.js';
+import { requireAdmin } from '../../../../lib/auth-middleware';
 
 export async function GET() {
   try {
@@ -49,6 +50,12 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  // Require admin role
+  const authError = requireAdmin(request);
+  if (authError) {
+    return authError;
+  }
+
   try {
     const body = await request.json();
     const validation = schemas.addWebcam.safeParse(body);

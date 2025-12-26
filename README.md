@@ -11,11 +11,14 @@ Webcam monitoring and historical archiving system built with Next.js 16, TypeScr
 ## 🚀 Features
 
 - **Real-time monitoring** of multiple public webcams
+- **JWT Authentication** with role-based access control (ADMIN/USER)
+- **Mobile-first UI** with responsive design
 - **AWS S3 storage** for image history
 - **OCR detection** of date/time in images using Google Cloud Vision API
-- **PostgreSQL database** for metadata
+- **PostgreSQL database** for metadata with Prisma ORM
 - **Modern interface** with glassmorphism design and smooth animations
 - **Vercel deployment** with serverless functions and scheduled cron jobs
+- **Automatic database migrations** on deployment
 - **Full test coverage** with Vitest + React Testing Library
 - **ESLint + Prettier** for code quality
 - **SOLID architecture** with dependency injection
@@ -62,30 +65,49 @@ npm install
 
 2. **Configure environment variables:**
 
-Create a `.env` file with:
+Create a `.env` file based on `.env.example`:
 
 ```env
+# Database
 DATABASE_URL="postgresql://..."
+
+# AWS S3
 AWS_REGION=eu-west-1
 AWS_ACCESS_KEY_ID=your_key
 AWS_SECRET_ACCESS_KEY=your_secret
 S3_BUCKET_NAME=webcam-archive
+
+# Authentication
+JWT_SECRET=your_secure_random_jwt_secret_minimum_32_chars
+ADMIN_EMAIL=admin@yourapp.com
+ADMIN_PASSWORD=your_secure_password
+
+# Optional
 GOOGLE_CLOUD_API_KEY=your_api_key
 CRON_SECRET=your_secret_for_cron_auth
+ALLOWED_ORIGINS=http://localhost:3000
 ```
 
 3. **Setup database:**
 
 ```bash
-npx prisma migrate dev --name init
+# Run migrations
+npx prisma migrate dev
+
+# Generate Prisma client (automatic via postinstall)
 npx prisma generate
 ```
 
-4. **Add initial webcams (optional):**
+4. **Seed database with admin user and webcams:**
 
 ```bash
 npm run db:seed
 ```
+
+This creates:
+
+- An admin user (email/password from `.env`)
+- Initial webcams from `WEBCAM_SOURCES` environment variable
 
 ## 🏃 Local Development
 
@@ -113,23 +135,45 @@ npm run format:check
 
 ## 📦 Deployment on Vercel
 
+### Quick Start
+
 1. **Connect your repository to Vercel**
 
-2. **Configure environment variables** in Vercel Dashboard (same as `.env`)
+2. **Configure environment variables** in Vercel Dashboard (see `.env.example` for all required variables)
 
-3. **Configure Vercel Postgres** (optional):
-   - Go to Storage → Create Database → Postgres
-   - Copy the `DATABASE_URL` to environment variables
+3. **Deploy** - Database migrations run automatically on build
 
-4. **Deploy:**
+4. **Seed admin user** after first deployment:
+   ```bash
+   vercel env pull .env
+   npm run db:seed
+   ```
 
-The project auto-deploys on push. Manual deployment:
+### Automatic Migration on Build
 
-```bash
-vercel --prod
+The build script automatically runs database migrations:
+
+```json
+{
+  "scripts": {
+    "build": "prisma migrate deploy && next build"
+  }
+}
 ```
 
-5. **Cron job:**
+This ensures your database schema is always up-to-date with each deployment.
+
+### Detailed Instructions
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions including:
+
+- Environment variable setup
+- Database configuration
+- Admin user creation
+- Cron job configuration
+- Troubleshooting
+
+### Cron Job
 
 The system automatically processes all webcams every 15 minutes via Vercel Cron (configured in `vercel.json`).
 
@@ -177,9 +221,58 @@ webcam-archives/
 
 ## 🔧 API Endpoints
 
-### GET `/api/webcams`
+### Authentication
 
-Get all active webcams with their latest capture.
+#### POST `/api/auth/register`
+
+Register a new user.
+
+**Request:**
+
+```json
+{
+  "email": "user@example.com",
+  "password": "password123",
+  "name": "John Doe"
+}
+```
+
+**Response:**
+
+```json
+{
+  "user": { "id": "...", "email": "...", "role": "USER" },
+  "token": "jwt_token..."
+}
+```
+
+#### POST `/api/auth/login`
+
+Login with credentials.
+
+**Request:**
+
+```json
+{
+  "email": "admin@example.com",
+  "password": "password123"
+}
+```
+
+**Response:**
+
+```json
+{
+  "user": { "id": "...", "email": "...", "role": "ADMIN" },
+  "token": "jwt_token..."
+}
+```
+
+### Webcams (Public)
+
+#### GET `/api/webcams`
+
+Get all active webcams with their latest capture. **Public endpoint.**
 
 **Response:**
 
@@ -200,9 +293,17 @@ Get all active webcams with their latest capture.
 ]
 ```
 
-### POST `/api/webcams`
+### Webcams (ADMIN Only)
 
-Add a new webcam.
+#### POST `/api/webcams`
+
+Add a new webcam. **Requires ADMIN role.**
+
+**Headers:**
+
+```
+Authorization: Bearer <jwt_token>
+```
 
 **Request:**
 
@@ -216,9 +317,35 @@ Add a new webcam.
 
 **Response:** `201 Created`
 
-### POST `/api/webcams/:id/capture`
+#### PATCH `/api/webcams/:id`
 
-Capture an image from the webcam, process with OCR, and upload to S3.
+Update a webcam. **Requires ADMIN role.**
+
+**Headers:**
+
+```
+Authorization: Bearer <jwt_token>
+```
+
+#### DELETE `/api/webcams/:id`
+
+Delete a webcam. **Requires ADMIN role.**
+
+**Headers:**
+
+```
+Authorization: Bearer <jwt_token>
+```
+
+#### POST `/api/webcams/:id/capture`
+
+Capture an image from the webcam, process with OCR, and upload to S3. **Requires ADMIN role.**
+
+**Headers:**
+
+```
+Authorization: Bearer <jwt_token>
+```
 
 **Response:**
 
@@ -273,12 +400,25 @@ const captureSnapshotUseCase = new CaptureSnapshotUseCase(
 );
 ```
 
+## 🔐 Authentication & Authorization
+
+The application uses JWT (JSON Web Tokens) for authentication with role-based access control.
+
+- **Public routes**: View webcams and history
+- **ADMIN routes**: Create/edit/delete webcams, manual snapshot capture
+- **Token storage**: JWT stored in localStorage (client-side)
+- **Token expiration**: 7 days
+
+See [AUTHENTICATION.md](./AUTHENTICATION.md) for detailed authentication documentation.
+
 ## 📝 Notes
 
 - Images are stored in S3 with structure: `webcams/{webcamId}/{timestamp}.jpg`
 - OCR is optional - system works without `GOOGLE_CLOUD_API_KEY`
 - Vercel Cron runs every 15 minutes to capture new snapshots
 - All API responses use signed S3 URLs for security
+- Database migrations run automatically on Vercel deployment
+- Default admin credentials should be changed after first login
 
 ## 📄 License
 

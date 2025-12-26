@@ -1,5 +1,6 @@
 import '../lib/env.js';
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
@@ -7,6 +8,32 @@ async function main() {
   console.log('🌱 Seeding database...');
 
   // Note: Using upsert to preserve existing data and snapshots
+
+  // Create default admin user
+  console.log('👤 Creating default admin user...');
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@webcam-archives.com';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: adminEmail },
+  });
+
+  if (!existingAdmin) {
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
+    const admin = await prisma.user.create({
+      data: {
+        email: adminEmail,
+        password: hashedPassword,
+        name: 'Admin',
+        role: 'ADMIN',
+      },
+    });
+    console.log(`✅ Created admin user: ${admin.email}`);
+    console.log(`   Default password: ${adminPassword}`);
+    console.log('   ⚠️  IMPORTANT: Change this password after first login!');
+  } else {
+    console.log(`⏩ Admin user already exists: ${existingAdmin.email}`);
+  }
 
   // Read webcam sources from environment variable
   const webcamSources = process.env.WEBCAM_SOURCES;
