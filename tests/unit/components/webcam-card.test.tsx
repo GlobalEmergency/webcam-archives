@@ -11,6 +11,19 @@ vi.mock('next/image', () => ({
   },
 }));
 
+// Mock the auth context
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({
+    user: null,
+    token: null,
+    isAdmin: false,
+    isLoading: false,
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+  }),
+}));
+
 describe('WebcamCard', () => {
   const mockWebcam: WebcamWithLatestSnapshot = {
     id: '123e4567-e89b-12d3-a456-426614174000',
@@ -66,9 +79,9 @@ describe('WebcamCard', () => {
     expect(screen.getByText('15 min')).toBeInTheDocument();
   });
 
-  it('renders capture button', () => {
+  it('does not render capture button for non-admin users', () => {
     render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} />);
-    expect(screen.getByRole('button', { name: /capture/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /capture/i })).not.toBeInTheDocument();
   });
 
   it('renders history button', () => {
@@ -76,38 +89,19 @@ describe('WebcamCard', () => {
     expect(screen.getByRole('button', { name: /history/i })).toBeInTheDocument();
   });
 
-  it('calls onUpdate after successful capture', async () => {
-    global.fetch = vi.fn(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({}),
-      })
-    ) as any;
-
+  it('does not render delete button for non-admin users', () => {
     render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} />);
-
-    const captureButton = screen.getByRole('button', { name: /capture/i });
-    fireEvent.click(captureButton);
-
-    // Wait for async operation
-    await vi.waitFor(() => {
-      expect(mockOnUpdate).toHaveBeenCalled();
-    });
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
   });
 
-  it('handles capture error gracefully', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    global.fetch = vi.fn(() => Promise.reject(new Error('Network error'))) as any;
+  it('handles image click', () => {
+    const onImageClick = vi.fn();
+    render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} onImageClick={onImageClick} />);
 
-    render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} />);
+    // The image container is a button with accessible name from the contained text
+    const imageContainer = screen.getByRole('button', { name: /Test Webcam/ });
+    fireEvent.click(imageContainer);
 
-    const captureButton = screen.getByRole('button', { name: /capture/i });
-    fireEvent.click(captureButton);
-
-    await vi.waitFor(() => {
-      expect(consoleErrorSpy).toHaveBeenCalled();
-    });
-
-    consoleErrorSpy.mockRestore();
+    expect(onImageClick).toHaveBeenCalled();
   });
 });
