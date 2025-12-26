@@ -1,7 +1,9 @@
 'use client';
 
 import Image from 'next/image';
+import { useState } from 'react';
 import type { WebcamWithLatestSnapshot } from '@/lib/types/webcam';
+import { useAuth } from '@/contexts/auth-context';
 
 interface WebcamCardProps {
   webcam: WebcamWithLatestSnapshot;
@@ -10,6 +12,10 @@ interface WebcamCardProps {
 }
 
 export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) {
+  const { token, isAdmin } = useAuth();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const latestSnapshot = webcam.snapshots?.[0];
   const imageUrl = latestSnapshot?.s3Url || '/placeholder.png';
   const detectedTime = latestSnapshot?.detectedDatetime || 'Not detected';
@@ -18,15 +24,44 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
     : '--';
 
   const handleCapture = async () => {
+    if (!isAdmin) {
+      alert('Only admins can capture snapshots');
+      return;
+    }
+
     try {
       const response = await fetch(`/api/webcams/${webcam.id}/capture`, {
         method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
       });
       if (response.ok) {
         onUpdate();
       }
     } catch (error) {
       console.error('Failed to capture:', error);
+    }
+  };
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`/api/webcams/${webcam.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        onUpdate();
+      }
+    } catch (error) {
+      console.error('Failed to delete:', error);
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -93,21 +128,63 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
           </div>
         </div>
 
-        <div className="flex gap-2">
-          <button
-            onClick={handleCapture}
-            className="flex-1 rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700"
-          >
-            Capture
-          </button>
-          <button
-            onClick={() => window.open(`/webcams/${webcam.id}/history`, '_blank')}
-            className="flex-1 rounded-md bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"
-          >
-            History
-          </button>
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <button
+              onClick={() => window.open(`/webcams/${webcam.id}/history`, '_blank')}
+              className="flex-1 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"
+            >
+              History
+            </button>
+            {isAdmin && (
+              <button
+                onClick={handleCapture}
+                className="flex-1 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700"
+              >
+                Capture
+              </button>
+            )}
+          </div>
+
+          {isAdmin && (
+            <button
+              onClick={() => setShowDeleteConfirm(true)}
+              className="w-full rounded-lg bg-red-600/20 px-4 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-600/30"
+            >
+              Delete
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
+          <div className="glass w-full max-w-sm rounded-t-2xl p-6 sm:rounded-2xl">
+            <h3 className="mb-2 text-xl font-bold text-white">Delete Webcam?</h3>
+            <p className="mb-6 text-sm text-gray-300">
+              Are you sure you want to delete &quot;{webcam.name}&quot;? This action cannot be
+              undone.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={isDeleting}
+                className="flex-1 rounded-lg bg-white/10 px-4 py-3 font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={isDeleting}
+                className="flex-1 rounded-lg bg-red-600 px-4 py-3 font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+              >
+                {isDeleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
