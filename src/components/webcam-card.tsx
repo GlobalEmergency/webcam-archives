@@ -6,9 +6,10 @@ import type { WebcamWithLatestSnapshot } from '@/lib/types/webcam';
 interface WebcamCardProps {
   webcam: WebcamWithLatestSnapshot;
   onUpdate: () => void;
+  onImageClick?: () => void;
 }
 
-export function WebcamCard({ webcam, onUpdate }: WebcamCardProps) {
+export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) {
   const latestSnapshot = webcam.snapshots?.[0];
   const imageUrl = latestSnapshot?.s3Url || '/placeholder.png';
   const detectedTime = latestSnapshot?.detectedDatetime || 'Not detected';
@@ -31,10 +32,35 @@ export function WebcamCard({ webcam, onUpdate }: WebcamCardProps) {
 
   return (
     <div className="glass overflow-hidden rounded-lg transition-transform hover:scale-105">
-      <div className="relative h-48 bg-gray-800">
+      <div
+        className="relative h-48 cursor-pointer bg-gray-800"
+        onClick={onImageClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            onImageClick?.();
+          }
+        }}
+      >
         {latestSnapshot && (
           <Image src={imageUrl} alt={webcam.name} fill className="object-cover" unoptimized />
         )}
+        <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all hover:bg-black/30 hover:opacity-100">
+          <svg
+            className="h-12 w-12 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"
+            />
+          </svg>
+        </div>
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3">
           <p className="text-sm text-white">📅 {detectedTime}</p>
         </div>

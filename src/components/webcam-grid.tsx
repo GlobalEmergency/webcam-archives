@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { WebcamCard } from './webcam-card';
+import { WebcamViewer } from './webcam-viewer';
 import type { WebcamWithLatestSnapshot } from '@/lib/types/webcam';
 
 export function WebcamGrid() {
   const [webcams, setWebcams] = useState<WebcamWithLatestSnapshot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [selectedWebcam, setSelectedWebcam] = useState<WebcamWithLatestSnapshot | null>(null);
 
   const loadWebcams = async () => {
     try {
@@ -69,11 +72,37 @@ export function WebcamGrid() {
     );
   }
 
+  const handleOpenViewer = (webcam: WebcamWithLatestSnapshot) => {
+    setSelectedWebcam(webcam);
+    setViewerOpen(true);
+  };
+
+  const handleCloseViewer = () => {
+    setViewerOpen(false);
+    setSelectedWebcam(null);
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {webcams.map((webcam) => (
-        <WebcamCard key={webcam.id} webcam={webcam} onUpdate={loadWebcams} />
-      ))}
-    </div>
+    <>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {webcams.map((webcam) => (
+          <WebcamCard
+            key={webcam.id}
+            webcam={webcam}
+            onUpdate={loadWebcams}
+            onImageClick={() => handleOpenViewer(webcam)}
+          />
+        ))}
+      </div>
+
+      {selectedWebcam && (
+        <WebcamViewer
+          isOpen={viewerOpen}
+          onClose={handleCloseViewer}
+          initialWebcam={selectedWebcam}
+          allWebcams={webcams}
+        />
+      )}
+    </>
   );
 }
