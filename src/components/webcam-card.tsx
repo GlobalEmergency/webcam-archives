@@ -33,7 +33,7 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
       const response = await fetch(`/api/webcams/${webcam.id}/capture`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       if (response.ok) {
@@ -50,7 +50,7 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
       const response = await fetch(`/api/webcams/${webcam.id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       });
 

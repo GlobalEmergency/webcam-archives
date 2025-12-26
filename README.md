@@ -105,6 +105,7 @@ npm run db:seed
 ```
 
 This creates:
+
 - An admin user (email/password from `.env`)
 - Initial webcams from `WEBCAM_SOURCES` environment variable
 
@@ -165,6 +166,7 @@ This ensures your database schema is always up-to-date with each deployment.
 ### Detailed Instructions
 
 See [DEPLOYMENT.md](./DEPLOYMENT.md) for complete deployment instructions including:
+
 - Environment variable setup
 - Database configuration
 - Admin user creation
@@ -222,9 +224,11 @@ webcam-archives/
 ### Authentication
 
 #### POST `/api/auth/register`
+
 Register a new user.
 
 **Request:**
+
 ```json
 {
   "email": "user@example.com",
@@ -234,6 +238,7 @@ Register a new user.
 ```
 
 **Response:**
+
 ```json
 {
   "user": { "id": "...", "email": "...", "role": "USER" },
@@ -242,9 +247,11 @@ Register a new user.
 ```
 
 #### POST `/api/auth/login`
+
 Login with credentials.
 
 **Request:**
+
 ```json
 {
   "email": "admin@example.com",
@@ -253,6 +260,7 @@ Login with credentials.
 ```
 
 **Response:**
+
 ```json
 {
   "user": { "id": "...", "email": "...", "role": "ADMIN" },
@@ -263,9 +271,11 @@ Login with credentials.
 ### Webcams (Public)
 
 #### GET `/api/webcams`
+
 Get all active webcams with their latest capture. **Public endpoint.**
 
 **Response:**
+
 ```json
 [
   {
@@ -286,14 +296,17 @@ Get all active webcams with their latest capture. **Public endpoint.**
 ### Webcams (ADMIN Only)
 
 #### POST `/api/webcams`
+
 Add a new webcam. **Requires ADMIN role.**
 
 **Headers:**
+
 ```
 Authorization: Bearer <jwt_token>
 ```
 
 **Request:**
+
 ```json
 {
   "name": "Webcam Name",
@@ -305,30 +318,37 @@ Authorization: Bearer <jwt_token>
 **Response:** `201 Created`
 
 #### PATCH `/api/webcams/:id`
+
 Update a webcam. **Requires ADMIN role.**
 
 **Headers:**
+
 ```
 Authorization: Bearer <jwt_token>
 ```
 
 #### DELETE `/api/webcams/:id`
+
 Delete a webcam. **Requires ADMIN role.**
 
 **Headers:**
+
 ```
 Authorization: Bearer <jwt_token>
 ```
 
 #### POST `/api/webcams/:id/capture`
+
 Capture an image from the webcam, process with OCR, and upload to S3. **Requires ADMIN role.**
 
 **Headers:**
+
 ```
 Authorization: Bearer <jwt_token>
 ```
 
 **Response:**
+
 ```json
 {
   "id": "uuid",

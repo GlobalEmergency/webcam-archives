@@ -8,10 +8,7 @@ export function requireAuth(request: NextRequest): NextResponse | null {
   const user = getAuthUser(request);
 
   if (!user) {
-    return NextResponse.json(
-      { error: 'Authentication required' },
-      { status: 401 }
-    );
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
 
   return null;
@@ -24,17 +21,11 @@ export function requireAdmin(request: NextRequest): NextResponse | null {
   const user = getAuthUser(request);
 
   if (!user) {
-    return NextResponse.json(
-      { error: 'Authentication required' },
-      { status: 401 }
-    );
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
 
   if (!isAdmin(user)) {
-    return NextResponse.json(
-      { error: 'Admin access required' },
-      { status: 403 }
-    );
+    return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
   }
 
   return null;

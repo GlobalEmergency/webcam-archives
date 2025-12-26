@@ -16,11 +16,13 @@ This guide explains how to deploy the Webcam Archives application to Vercel.
 In your Vercel project settings, add the following environment variables:
 
 #### Database
+
 ```
 DATABASE_URL=postgresql://username:password@host:5432/database?schema=public
 ```
 
 #### AWS S3
+
 ```
 AWS_REGION=eu-west-1
 AWS_ACCESS_KEY_ID=your_access_key
@@ -29,6 +31,7 @@ S3_BUCKET_NAME=your-bucket-name
 ```
 
 #### Authentication
+
 ```
 JWT_SECRET=your_secure_random_jwt_secret_minimum_32_chars
 ADMIN_EMAIL=admin@yourapp.com
@@ -36,6 +39,7 @@ ADMIN_PASSWORD=your_secure_password
 ```
 
 #### Optional
+
 ```
 GOOGLE_CLOUD_API_KEY=your_google_cloud_api_key
 CRON_SECRET=your_random_secret_for_cron
@@ -56,6 +60,7 @@ The build process is already configured in `package.json`:
 ```
 
 This ensures that:
+
 1. Database migrations are applied
 2. Prisma client is generated (via postinstall)
 3. Next.js application is built
@@ -75,6 +80,7 @@ This ensures that:
 After the first deployment, you need to create the admin user:
 
 **Option A: Using Vercel CLI**
+
 ```bash
 vercel env pull .env
 npm run db:seed
@@ -112,7 +118,7 @@ export async function POST() {
 
   return NextResponse.json({
     message: 'Admin user created',
-    email: admin.email
+    email: admin.email,
   });
 }
 ```
