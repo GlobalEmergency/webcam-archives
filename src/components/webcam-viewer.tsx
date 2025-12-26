@@ -20,6 +20,7 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [targetTimestamp, setTargetTimestamp] = useState<Date | null>(null);
 
   const imageRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
@@ -27,32 +28,63 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   const initialDistance = useRef(0);
   const lastZoom = useRef(1);
 
-  // Fetch snapshots for current webcam
-  const fetchSnapshots = useCallback(async (webcamId: string) => {
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/webcams/${webcamId}/history?hours=24&limit=100`);
-      if (response.ok) {
-        const data = await response.json();
-        setSnapshots(data.data || []);
-        setCurrentSnapshotIndex(0);
+  // Helper function to find closest snapshot index to a target timestamp
+  const findClosestSnapshotIndex = useCallback((snaps: Snapshot[], targetDate: Date): number => {
+    if (snaps.length === 0) return 0;
+
+    let closestIndex = 0;
+    let minDiff = Math.abs(new Date(snaps[0].capturedAt).getTime() - targetDate.getTime());
+
+    for (let i = 1; i < snaps.length; i++) {
+      const diff = Math.abs(new Date(snaps[i].capturedAt).getTime() - targetDate.getTime());
+      if (diff < minDiff) {
+        minDiff = diff;
+        closestIndex = i;
       }
-    } catch (error) {
-      console.error('Failed to fetch snapshots:', error);
-      setSnapshots([]);
-    } finally {
-      setLoading(false);
     }
+
+    return closestIndex;
   }, []);
+
+  // Fetch snapshots for current webcam
+  const fetchSnapshots = useCallback(
+    async (webcamId: string, targetDate?: Date | null) => {
+      setLoading(true);
+      try {
+        const response = await fetch(`/api/webcams/${webcamId}/history?hours=24&limit=100`);
+        if (response.ok) {
+          const data = await response.json();
+          const newSnapshots = data.data || [];
+          setSnapshots(newSnapshots);
+
+          // If we have a target date, find the closest snapshot
+          if (targetDate && newSnapshots.length > 0) {
+            const closestIndex = findClosestSnapshotIndex(newSnapshots, targetDate);
+            setCurrentSnapshotIndex(closestIndex);
+          } else {
+            setCurrentSnapshotIndex(0);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch snapshots:', error);
+        setSnapshots([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [findClosestSnapshotIndex]
+  );
 
   // Load snapshots when webcam changes
   useEffect(() => {
     if (isOpen && currentWebcam) {
-      fetchSnapshots(currentWebcam.id);
+      fetchSnapshots(currentWebcam.id, targetTimestamp);
       setZoom(1);
       setPosition({ x: 0, y: 0 });
+      // Clear target timestamp after using it
+      setTargetTimestamp(null);
     }
-  }, [isOpen, currentWebcam, fetchSnapshots]);
+  }, [isOpen, currentWebcam, fetchSnapshots, targetTimestamp]);
 
   // Handle keyboard navigation
   useEffect(() => {
@@ -191,6 +223,11 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   const handlePreviousWebcam = () => {
     const currentIndex = allWebcams.findIndex((w) => w.id === currentWebcam.id);
     if (currentIndex > 0) {
+      // Save current snapshot timestamp to find closest match in next webcam
+      const currentSnapshot = snapshots[currentSnapshotIndex] || currentWebcam.snapshots?.[0];
+      if (currentSnapshot) {
+        setTargetTimestamp(new Date(currentSnapshot.capturedAt));
+      }
       setCurrentWebcam(allWebcams[currentIndex - 1]);
     }
   };
@@ -198,6 +235,11 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   const handleNextWebcam = () => {
     const currentIndex = allWebcams.findIndex((w) => w.id === currentWebcam.id);
     if (currentIndex < allWebcams.length - 1) {
+      // Save current snapshot timestamp to find closest match in next webcam
+      const currentSnapshot = snapshots[currentSnapshotIndex] || currentWebcam.snapshots?.[0];
+      if (currentSnapshot) {
+        setTargetTimestamp(new Date(currentSnapshot.capturedAt));
+      }
       setCurrentWebcam(allWebcams[currentIndex + 1]);
     }
   };
