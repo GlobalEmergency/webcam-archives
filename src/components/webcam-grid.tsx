@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { WebcamCard } from './webcam-card';
 import { WebcamViewer } from './webcam-viewer';
 import type { WebcamWithLatestSnapshot } from '@/lib/types/webcam';
+import { useDelayedImagePreload } from '@/hooks/useImagePreload';
 
 export function WebcamGrid() {
   const [webcams, setWebcams] = useState<WebcamWithLatestSnapshot[]>([]);
@@ -32,6 +33,13 @@ export function WebcamGrid() {
     const interval = setInterval(loadWebcams, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
+
+  // Preload all webcam thumbnails after 1 second delay (after critical content loads)
+  const thumbnailUrls = useMemo(
+    () => webcams.map((w) => w.snapshots?.[0]?.s3Url).filter(Boolean) as string[],
+    [webcams]
+  );
+  useDelayedImagePreload(thumbnailUrls, 1000);
 
   if (loading) {
     return (
