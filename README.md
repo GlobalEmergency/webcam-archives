@@ -14,6 +14,7 @@ Webcam monitoring and historical archiving system built with Next.js 16, TypeScr
 - **JWT Authentication** with role-based access control (ADMIN/USER)
 - **Mobile-first UI** with responsive design
 - **AWS S3 storage** for image history
+- **CloudFront CDN support** for faster image delivery and global caching (optional)
 - **OCR detection** of date/time in images using Google Cloud Vision API
 - **PostgreSQL database** for metadata with Prisma ORM
 - **Modern interface** with glassmorphism design and smooth animations
@@ -83,6 +84,7 @@ ADMIN_EMAIL=admin@yourapp.com
 ADMIN_PASSWORD=your_secure_password
 
 # Optional
+CLOUDFRONT_DISTRIBUTION_DOMAIN=d123456789.cloudfront.net  # Optional: for faster image delivery
 GOOGLE_CLOUD_API_KEY=your_api_key
 CRON_SECRET=your_secret_for_cron_auth
 ALLOWED_ORIGINS=http://localhost:3000
@@ -414,9 +416,10 @@ See [AUTHENTICATION.md](./AUTHENTICATION.md) for detailed authentication documen
 ## 📝 Notes
 
 - Images are stored in S3 with structure: `webcams/{webcamId}/{timestamp}.jpg`
+- **CloudFront CDN**: Optional but recommended for faster global image delivery - see [CLOUDFRONT.md](./CLOUDFRONT.md)
 - OCR is optional - system works without `GOOGLE_CLOUD_API_KEY`
 - Vercel Cron runs every 15 minutes to capture new snapshots
-- All API responses use signed S3 URLs for security
+- All API responses use signed S3 URLs for security (or CloudFront URLs if configured)
 - Database migrations run automatically on Vercel deployment
 - Default admin credentials should be changed after first login
 

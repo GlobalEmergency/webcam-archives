@@ -1,0 +1,268 @@
+# CloudFront Configuration Guide
+
+This guide explains how to configure AWS CloudFront to serve webcam images with improved caching and global distribution.
+
+## Overview
+
+CloudFront is a Content Delivery Network (CDN) that caches your S3 images at edge locations worldwide, providing:
+- **Faster image loading** through geographically distributed edge servers
+- **Reduced S3 costs** by caching frequently accessed images
+- **Better scalability** for high-traffic scenarios
+- **Improved user experience** with lower latency
+
+## Prerequisites
+
+- AWS Account with S3 bucket already configured
+- S3 bucket containing webcam images (default: `webcam-archives`)
+- AWS CLI or AWS Console access
+
+## Setup Instructions
+
+### Step 1: Create CloudFront Distribution
+
+1. **Go to AWS CloudFront Console**
+   - Navigate to: https://console.aws.amazon.com/cloudfront/
+
+2. **Create Distribution**
+   - Click "Create Distribution"
+   - Choose "Web" distribution
+
+3. **Configure Origin Settings**
+   - **Origin Domain**: Select your S3 bucket (e.g., `webcam-archives.s3.eu-west-1.amazonaws.com`)
+   - **Origin Path**: Leave empty
+   - **Name**: Auto-generated (e.g., `webcam-archives.s3.eu-west-1.amazonaws.com`)
+   - **Origin Access**: Choose "Origin Access Control Settings (recommended)"
+     - Click "Create control setting"
+     - Name: `webcam-archives-oac`
+     - Signing behavior: "Sign requests (recommended)"
+     - Origin type: "S3"
+     - Click "Create"
+
+4. **Configure Default Cache Behavior**
+   - **Viewer Protocol Policy**: "Redirect HTTP to HTTPS"
+   - **Allowed HTTP Methods**: GET, HEAD, OPTIONS
+   - **Cache Policy**: "CachingOptimized" (recommended)
+   - **Compress Objects Automatically**: Yes
+
+5. **Configure Distribution Settings**
+   - **Price Class**: Choose based on your needs (e.g., "Use Only North America and Europe" for lower costs)
+   - **Alternate Domain Names (CNAMEs)**: Optional - add your custom domain if needed
+   - **SSL Certificate**: Default CloudFront certificate (or custom if using CNAME)
+   - **Default Root Object**: Leave empty
+
+6. **Create Distribution**
+   - Click "Create Distribution"
+   - **Important**: Copy the Distribution Domain Name (e.g., `d123456789.cloudfront.net`)
+
+### Step 2: Update S3 Bucket Policy
+
+After creating the distribution, AWS will show you a policy to add to your S3 bucket:
+
+1. **Copy the S3 Bucket Policy** shown in the CloudFront console
+2. **Go to S3 Console** → Your bucket → Permissions → Bucket Policy
+3. **Replace or merge** the policy to allow CloudFront access
+
+Example policy:
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowCloudFrontServicePrincipal",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "cloudfront.amazonaws.com"
+      },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::webcam-archives/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::YOUR_ACCOUNT_ID:distribution/YOUR_DISTRIBUTION_ID"
+        }
+      }
+    }
+  ]
+}
+```
+
+### Step 3: Configure Environment Variable
+
+1. **Add CloudFront domain to your `.env` file**:
+   ```bash
+   CLOUDFRONT_DISTRIBUTION_DOMAIN=d123456789.cloudfront.net
+   ```
+
+2. **For Vercel deployment**, add the environment variable:
+   - Go to your Vercel project settings
+   - Navigate to "Environment Variables"
+   - Add: `CLOUDFRONT_DISTRIBUTION_DOMAIN` = `d123456789.cloudfront.net`
+   - Redeploy your application
+
+### Step 4: Verify Configuration
+
+1. **Wait for distribution to deploy** (Status: "Deployed" in CloudFront console)
+   - This can take 10-20 minutes
+
+2. **Test the CloudFront URL**:
+   ```bash
+   # Replace with your distribution domain and a valid image key
+   curl -I https://d123456789.cloudfront.net/webcams/test-webcam/2024-01-01T00-00-00-000Z.jpg
+   ```
+
+3. **Check application**:
+   - Open your webcam archives application
+   - Inspect image URLs in browser DevTools
+   - URLs should now point to CloudFront domain instead of S3
+
+## How It Works
+
+### Before CloudFront
+
+```
+User → Direct S3 Request → S3 Bucket (signed URL)
+```
+- Each request hits S3 directly
+- Higher latency for users far from S3 region
+- Charged for all S3 GET requests
+
+### After CloudFront
+
+```
+User → CloudFront Edge → (cache miss) → S3 Bucket
+     ↓
+  (cache hit)
+     ↓
+  Cached Response
+```
+- First request: CloudFront fetches from S3 and caches
+- Subsequent requests: Served from CloudFront edge cache
+- Lower latency, reduced S3 costs
+
+## Configuration Details
+
+### Code Changes
+
+The `lib/s3.js` module now supports CloudFront:
+
+```javascript
+// If CLOUDFRONT_DISTRIBUTION_DOMAIN is set, returns CloudFront URL
+// Otherwise, falls back to S3 signed URLs
+export async function getSignedS3Url(key, expiresIn = 3600) {
+  const cloudFrontDomain = process.env.CLOUDFRONT_DISTRIBUTION_DOMAIN;
+  if (cloudFrontDomain) {
+    return `https://${cloudFrontDomain}/${key}`;
+  }
+  // Fallback to S3 signed URLs...
+}
+```
+
+### Cache Behavior
+
+- **Default TTL**: 24 hours (configured in CloudFront cache policy)
+- **Max TTL**: 365 days
+- **Viewer requests**: Cached at edge locations
+- **Origin requests**: Only made on cache miss
+
+### Security Notes
+
+1. **Origin Access Control (OAC)** ensures S3 bucket is only accessible via CloudFront
+2. **Public CloudFront URLs**: Images are publicly accessible through CloudFront (no signed URLs)
+3. **S3 Direct Access**: Blocked by bucket policy (only CloudFront can access)
+
+⚠️ **Important**: If you require time-limited access (signed URLs), you would need to implement CloudFront signed URLs. The current implementation uses public CloudFront access for optimal caching.
+
+## Cost Optimization
+
+### CloudFront Pricing
+
+- **Data Transfer**: ~$0.085/GB for first 10TB/month (varies by region)
+- **Requests**: ~$0.0075 per 10,000 HTTPS requests
+- **Free Tier**: 1TB data transfer out, 10 million HTTP/HTTPS requests per month (first 12 months)
+
+### Comparison with S3 Direct
+
+| Scenario | S3 Direct | CloudFront |
+|----------|-----------|------------|
+| 1000 image views/day (1MB each) | $0.99/month | $0.30/month (after cache) |
+| Latency (Europe to US) | 200-500ms | 20-50ms |
+| Bandwidth costs | Higher | Lower (90% cache hit ratio) |
+
+## Troubleshooting
+
+### Images not loading from CloudFront
+
+1. **Check distribution status**: Must be "Deployed"
+2. **Verify OAC policy**: S3 bucket policy must allow CloudFront
+3. **Check environment variable**: `CLOUDFRONT_DISTRIBUTION_DOMAIN` must be set
+4. **Clear CloudFront cache**: Invalidate objects if needed
+
+### Cache invalidation
+
+If you need to purge cached images:
+
+```bash
+aws cloudfront create-invalidation \
+  --distribution-id YOUR_DISTRIBUTION_ID \
+  --paths "/webcams/*"
+```
+
+**Note**: First 1000 invalidations per month are free, then $0.005 per path.
+
+### Still seeing S3 URLs
+
+- Restart your application after setting `CLOUDFRONT_DISTRIBUTION_DOMAIN`
+- For Vercel: Redeploy after adding environment variable
+- Check `.env` file or Vercel environment variables
+
+## Custom Domain (Optional)
+
+To use a custom domain like `cdn.yourdomain.com`:
+
+1. **Add CNAME in CloudFront**:
+   - Edit distribution → Alternate Domain Names
+   - Add: `cdn.yourdomain.com`
+
+2. **Request/Import SSL Certificate**:
+   - Use AWS Certificate Manager (ACM)
+   - Must be in `us-east-1` region for CloudFront
+   - Validate domain ownership
+
+3. **Update DNS**:
+   - Add CNAME record: `cdn.yourdomain.com` → `d123456789.cloudfront.net`
+
+4. **Update environment variable**:
+   ```bash
+   CLOUDFRONT_DISTRIBUTION_DOMAIN=cdn.yourdomain.com
+   ```
+
+## Monitoring
+
+### CloudFront Metrics (via CloudWatch)
+
+- **Requests**: Total number of viewer requests
+- **BytesDownloaded**: Total bytes served
+- **4xxErrorRate**: Client error rate
+- **5xxErrorRate**: Server error rate
+- **CacheHitRate**: Percentage of requests served from cache
+
+**Recommended**: Set up CloudWatch alarms for error rates > 5%
+
+## Additional Resources
+
+- [AWS CloudFront Documentation](https://docs.aws.amazon.com/cloudfront/)
+- [CloudFront Pricing](https://aws.amazon.com/cloudfront/pricing/)
+- [Origin Access Control (OAC)](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+
+## Rollback
+
+To disable CloudFront and revert to S3 signed URLs:
+
+1. **Remove environment variable**:
+   ```bash
+   # Remove or comment out in .env
+   # CLOUDFRONT_DISTRIBUTION_DOMAIN=
+   ```
+
+2. **Restart application** or redeploy on Vercel
+
+The application will automatically fall back to S3 signed URLs.
