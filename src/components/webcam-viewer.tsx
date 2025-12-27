@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import type { Snapshot, WebcamWithLatestSnapshot } from '@/lib/types/webcam';
+import { useAdjacentImagePreload } from '@/hooks/useImagePreload';
+import { ImagePreload } from './image-preload';
 
 interface WebcamViewerProps {
   isOpen: boolean;
@@ -27,6 +29,27 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   const touchStartX = useRef(0);
   const initialDistance = useRef(0);
   const lastZoom = useRef(1);
+
+  // Preload adjacent images (3 before and 3 after current) for smooth navigation
+  const snapshotUrls = snapshots.map((s) => s.s3Url);
+  useAdjacentImagePreload(snapshotUrls, currentSnapshotIndex, 3);
+
+  // High-priority preload for current image and next 2 images (using link rel="preload")
+  const priorityPreloadUrls = useMemo(() => {
+    const urls: string[] = [];
+    // Current image
+    if (snapshots[currentSnapshotIndex]?.s3Url) {
+      urls.push(snapshots[currentSnapshotIndex].s3Url);
+    }
+    // Next 2 images
+    for (let i = 1; i <= 2; i++) {
+      const nextIndex = currentSnapshotIndex + i;
+      if (nextIndex < snapshots.length && snapshots[nextIndex]?.s3Url) {
+        urls.push(snapshots[nextIndex].s3Url);
+      }
+    }
+    return urls;
+  }, [snapshots, currentSnapshotIndex]);
 
   // Helper function to find closest snapshot index to a target timestamp
   const findClosestSnapshotIndex = useCallback((snaps: Snapshot[], targetDate: Date): number => {
@@ -256,6 +279,9 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/95 backdrop-blur-sm">
+      {/* Preload critical images with high priority */}
+      <ImagePreload urls={priorityPreloadUrls} priority="high" />
+
       {/* Header */}
       <div className="glass-dark flex items-center justify-between p-4">
         <div className="flex-1">
