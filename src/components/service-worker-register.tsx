@@ -43,13 +43,14 @@ export function ServiceWorkerRegister() {
  */
 export async function clearImageCache(): Promise<boolean> {
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    const controller = navigator.serviceWorker.controller;
     return new Promise((resolve) => {
       const messageChannel = new MessageChannel();
       messageChannel.port1.onmessage = (event) => {
         resolve(event.data.success || false);
       };
 
-      navigator.serviceWorker.controller.postMessage(
+      controller.postMessage(
         { action: 'clearCache' },
         [messageChannel.port2]
       );
@@ -64,13 +65,14 @@ export async function clearImageCache(): Promise<boolean> {
  */
 export async function getImageCacheSize(): Promise<number> {
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    const controller = navigator.serviceWorker.controller;
     return new Promise((resolve) => {
       const messageChannel = new MessageChannel();
       messageChannel.port1.onmessage = (event) => {
         resolve(event.data.size || 0);
       };
 
-      navigator.serviceWorker.controller.postMessage(
+      controller.postMessage(
         { action: 'getCacheSize' },
         [messageChannel.port2]
       );
