@@ -23,11 +23,7 @@ self.addEventListener('activate', (event) => {
         cacheNames
           .filter((name) => {
             // Delete old caches
-            return (
-              name !== CACHE_NAME &&
-              name !== IMAGE_CACHE_NAME &&
-              name.startsWith('webcam-')
-            );
+            return name !== CACHE_NAME && name !== IMAGE_CACHE_NAME && name.startsWith('webcam-');
           })
           .map((name) => caches.delete(name))
       );
