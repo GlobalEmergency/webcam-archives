@@ -5,6 +5,7 @@ This guide explains how to configure AWS CloudFront to serve webcam images with 
 ## Overview
 
 CloudFront is a Content Delivery Network (CDN) that caches your S3 images at edge locations worldwide, providing:
+
 - **Faster image loading** through geographically distributed edge servers
 - **Reduced S3 costs** by caching frequently accessed images
 - **Better scalability** for high-traffic scenarios
@@ -63,6 +64,7 @@ After creating the distribution, AWS will show you a policy to add to your S3 bu
 3. **Replace or merge** the policy to allow CloudFront access
 
 Example policy:
+
 ```json
 {
   "Version": "2012-10-17",
@@ -88,6 +90,7 @@ Example policy:
 ### Step 3: Configure Environment Variable
 
 1. **Add CloudFront domain to your `.env` file**:
+
    ```bash
    CLOUDFRONT_DISTRIBUTION_DOMAIN=d123456789.cloudfront.net
    ```
@@ -104,6 +107,7 @@ Example policy:
    - This can take 10-20 minutes
 
 2. **Test the CloudFront URL**:
+
    ```bash
    # Replace with your distribution domain and a valid image key
    curl -I https://d123456789.cloudfront.net/webcams/test-webcam/2024-01-01T00-00-00-000Z.jpg
@@ -121,6 +125,7 @@ Example policy:
 ```
 User → Direct S3 Request → S3 Bucket (signed URL)
 ```
+
 - Each request hits S3 directly
 - Higher latency for users far from S3 region
 - Charged for all S3 GET requests
@@ -134,6 +139,7 @@ User → CloudFront Edge → (cache miss) → S3 Bucket
      ↓
   Cached Response
 ```
+
 - First request: CloudFront fetches from S3 and caches
 - Subsequent requests: Served from CloudFront edge cache
 - Lower latency, reduced S3 costs
@@ -229,11 +235,11 @@ const command = new PutObjectCommand({
 
 ### Comparison with S3 Direct
 
-| Scenario | S3 Direct | CloudFront |
-|----------|-----------|------------|
-| 1000 image views/day (1MB each) | $0.99/month | $0.30/month (after cache) |
-| Latency (Europe to US) | 200-500ms | 20-50ms |
-| Bandwidth costs | Higher | Lower (90% cache hit ratio) |
+| Scenario                        | S3 Direct   | CloudFront                  |
+| ------------------------------- | ----------- | --------------------------- |
+| 1000 image views/day (1MB each) | $0.99/month | $0.30/month (after cache)   |
+| Latency (Europe to US)          | 200-500ms   | 20-50ms                     |
+| Bandwidth costs                 | Higher      | Lower (90% cache hit ratio) |
 
 ## Troubleshooting
 
@@ -308,6 +314,7 @@ The app automatically preloads images for faster navigation:
 - **Delayed Thumbnail Preload**: All webcam thumbnails are preloaded 1 second after page load
 
 **How it works with CloudFront**:
+
 - First preload: Downloads from CloudFront (or S3 on cache miss)
 - Subsequent views: Instant loading from browser cache + CloudFront edge cache
 - Result: Near-instant image switching in the timeline viewer
@@ -331,6 +338,7 @@ Cache for Future Use
 ```
 
 **Benefits**:
+
 - Images load instantly if cached
 - Cache updates in background for freshness
 - Works offline for previously viewed images
@@ -355,12 +363,12 @@ console.log(`Cached images: ${size}`);
 
 With all optimizations enabled (CloudFront + Preload + Service Worker):
 
-| Metric | Without Optimization | With Optimization | Improvement |
-|--------|---------------------|-------------------|-------------|
-| Initial image load | 800-1500ms | 200-400ms | 70-75% faster |
-| Timeline navigation (cached) | 500-800ms | 10-50ms | 95% faster |
-| Timeline navigation (uncached) | 800-1500ms | 50-200ms | 85% faster |
-| Bandwidth usage (repeat visitors) | 100% | 10-20% | 80-90% reduction |
+| Metric                            | Without Optimization | With Optimization | Improvement      |
+| --------------------------------- | -------------------- | ----------------- | ---------------- |
+| Initial image load                | 800-1500ms           | 200-400ms         | 70-75% faster    |
+| Timeline navigation (cached)      | 500-800ms            | 10-50ms           | 95% faster       |
+| Timeline navigation (uncached)    | 800-1500ms           | 50-200ms          | 85% faster       |
+| Bandwidth usage (repeat visitors) | 100%                 | 10-20%            | 80-90% reduction |
 
 ### 4. Best Practices for Maximum Performance
 
@@ -376,18 +384,21 @@ With all optimizations enabled (CloudFront + Preload + Service Worker):
 To verify your setup is working optimally:
 
 1. **Check CloudFront cache hits**:
+
    ```bash
    # In browser DevTools → Network tab
    # Look for "x-cache: Hit from cloudfront" header
    ```
 
 2. **Verify Service Worker**:
+
    ```bash
    # In browser DevTools → Application tab → Service Workers
    # Should show "activated and running"
    ```
 
 3. **Test preloading**:
+
    ```bash
    # Open timeline viewer
    # Navigate with arrow keys
@@ -411,6 +422,7 @@ To verify your setup is working optimally:
 To disable CloudFront and revert to S3 signed URLs:
 
 1. **Remove environment variable**:
+
    ```bash
    # Remove or comment out in .env
    # CLOUDFRONT_DISTRIBUTION_DOMAIN=

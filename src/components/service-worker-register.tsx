@@ -13,8 +13,6 @@ export function ServiceWorkerRegister() {
       navigator.serviceWorker
         .register('/sw.js', { scope: '/' })
         .then((registration) => {
-          console.log('✅ Service Worker registered successfully:', registration.scope);
-
           // Check for updates every 5 minutes
           setInterval(
             () => {
@@ -29,7 +27,7 @@ export function ServiceWorkerRegister() {
 
       // Listen for Service Worker updates
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        console.log('🔄 Service Worker updated');
+        // Service worker has been updated
       });
     }
   }, []);
@@ -43,16 +41,14 @@ export function ServiceWorkerRegister() {
  */
 export async function clearImageCache(): Promise<boolean> {
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    const controller = navigator.serviceWorker.controller;
     return new Promise((resolve) => {
       const messageChannel = new MessageChannel();
       messageChannel.port1.onmessage = (event) => {
         resolve(event.data.success || false);
       };
 
-      navigator.serviceWorker.controller.postMessage(
-        { action: 'clearCache' },
-        [messageChannel.port2]
-      );
+      controller.postMessage({ action: 'clearCache' }, [messageChannel.port2]);
     });
   }
   return false;
@@ -64,16 +60,14 @@ export async function clearImageCache(): Promise<boolean> {
  */
 export async function getImageCacheSize(): Promise<number> {
   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    const controller = navigator.serviceWorker.controller;
     return new Promise((resolve) => {
       const messageChannel = new MessageChannel();
       messageChannel.port1.onmessage = (event) => {
         resolve(event.data.size || 0);
       };
 
-      navigator.serviceWorker.controller.postMessage(
-        { action: 'getCacheSize' },
-        [messageChannel.port2]
-      );
+      controller.postMessage({ action: 'getCacheSize' }, [messageChannel.port2]);
     });
   }
   return 0;
