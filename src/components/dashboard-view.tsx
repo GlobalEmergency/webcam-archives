@@ -52,17 +52,18 @@ interface DashboardViewProps {
 export default function DashboardView({ dashboard }: DashboardViewProps) {
   // Auto-refresh dashboard every 5 minutes
   useEffect(() => {
-    const interval = setInterval(() => {
-      window.location.reload();
-    }, 5 * 60 * 1000);
+    const interval = setInterval(
+      () => {
+        window.location.reload();
+      },
+      5 * 60 * 1000
+    );
 
     return () => clearInterval(interval);
   }, []);
 
   // Sort webcams by position
-  const sortedWebcams = [...dashboard.webcams].sort(
-    (a, b) => a.position - b.position,
-  );
+  const sortedWebcams = [...dashboard.webcams].sort((a, b) => a.position - b.position);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
@@ -94,9 +95,7 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
         {sortedWebcams.length === 0 ? (
           <div className="flex min-h-[400px] items-center justify-center">
             <div className="text-center">
-              <p className="text-xl text-slate-300">
-                No webcams added to this dashboard yet.
-              </p>
+              <p className="text-xl text-slate-300">No webcams added to this dashboard yet.</p>
             </div>
           </div>
         ) : (
@@ -106,12 +105,14 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
               const webcam = {
                 ...dashboardWebcam.webcam,
                 snapshots: firstSnapshot
-                  ? ([{
-                      ...firstSnapshot,
-                      webcamId: dashboardWebcam.webcamId,
-                      s3Key: '',
-                      imageHash: '',
-                    }] as any)
+                  ? ([
+                      {
+                        ...firstSnapshot,
+                        webcamId: dashboardWebcam.webcamId,
+                        s3Key: '',
+                        imageHash: '',
+                      },
+                    ] as any)
                   : ([] as any),
               };
 

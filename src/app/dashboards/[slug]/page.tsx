@@ -88,8 +88,7 @@ export async function generateMetadata({
   return {
     title: `${dashboard.title} - Webcam Dashboard`,
     description:
-      dashboard.description ||
-      `View ${dashboard.webcams.length} live webcams on this dashboard`,
+      dashboard.description || `View ${dashboard.webcams.length} live webcams on this dashboard`,
     keywords: [
       'webcam',
       'dashboard',
@@ -118,11 +117,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function DashboardPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function DashboardPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const dashboard = await getDashboard(slug);
 

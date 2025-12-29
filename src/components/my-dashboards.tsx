@@ -117,9 +117,7 @@ export default function MyDashboards() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold">My Dashboards</h1>
-              <p className="mt-2 text-slate-300">
-                Manage your custom webcam dashboards
-              </p>
+              <p className="mt-2 text-slate-300">Manage your custom webcam dashboards</p>
             </div>
             <div className="flex gap-3">
               <Link
@@ -160,9 +158,7 @@ export default function MyDashboards() {
         ) : dashboards.length === 0 ? (
           <div className="flex min-h-[400px] items-center justify-center">
             <div className="text-center">
-              <p className="text-xl text-slate-300">
-                You haven&apos;t created any dashboards yet.
-              </p>
+              <p className="text-xl text-slate-300">You haven&apos;t created any dashboards yet.</p>
               <Link
                 href="/dashboards/new"
                 className="mt-4 inline-block rounded-lg bg-blue-600 px-6 py-3 font-medium transition-colors hover:bg-blue-700"
@@ -204,10 +200,7 @@ export default function MyDashboards() {
                             Array.from({
                               length: 3 - previewSnapshots.length,
                             }).map((_, index) => (
-                              <div
-                                key={`placeholder-${index}`}
-                                className="bg-slate-700"
-                              />
+                              <div key={`placeholder-${index}`} className="bg-slate-700" />
                             ))}
                         </div>
                       ) : (
@@ -221,9 +214,7 @@ export default function MyDashboards() {
                   {/* Info */}
                   <div className="p-4">
                     <div className="mb-3">
-                      <h3 className="text-xl font-semibold">
-                        {dashboard.title}
-                      </h3>
+                      <h3 className="text-xl font-semibold">{dashboard.title}</h3>
                       {dashboard.description && (
                         <p className="mt-1 line-clamp-2 text-sm text-slate-300">
                           {dashboard.description}
@@ -233,13 +224,7 @@ export default function MyDashboards() {
 
                     <div className="mb-3 flex items-center justify-between text-sm text-slate-400">
                       <span>{dashboard._count.webcams} webcams</span>
-                      <span
-                        className={
-                          dashboard.isPublic
-                            ? 'text-green-400'
-                            : 'text-yellow-400'
-                        }
-                      >
+                      <span className={dashboard.isPublic ? 'text-green-400' : 'text-yellow-400'}>
                         {dashboard.isPublic ? 'Public' : 'Private'}
                       </span>
                     </div>

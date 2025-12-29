@@ -85,7 +85,7 @@ export default function DashboardEditor() {
     setSelectedWebcams(
       selectedWebcams
         .filter((w) => w.webcamId !== webcamId)
-        .map((w, index) => ({ ...w, position: index })),
+        .map((w, index) => ({ ...w, position: index }))
     );
   };
 
@@ -93,39 +93,23 @@ export default function DashboardEditor() {
     if (index === 0) return;
 
     const newWebcams = [...selectedWebcams];
-    [newWebcams[index - 1], newWebcams[index]] = [
-      newWebcams[index],
-      newWebcams[index - 1],
-    ];
+    [newWebcams[index - 1], newWebcams[index]] = [newWebcams[index], newWebcams[index - 1]];
 
-    setSelectedWebcams(
-      newWebcams.map((w, i) => ({ ...w, position: i })),
-    );
+    setSelectedWebcams(newWebcams.map((w, i) => ({ ...w, position: i })));
   };
 
   const moveDown = (index: number) => {
     if (index === selectedWebcams.length - 1) return;
 
     const newWebcams = [...selectedWebcams];
-    [newWebcams[index], newWebcams[index + 1]] = [
-      newWebcams[index + 1],
-      newWebcams[index],
-    ];
+    [newWebcams[index], newWebcams[index + 1]] = [newWebcams[index + 1], newWebcams[index]];
 
-    setSelectedWebcams(
-      newWebcams.map((w, i) => ({ ...w, position: i })),
-    );
+    setSelectedWebcams(newWebcams.map((w, i) => ({ ...w, position: i })));
   };
 
-  const updateWebcamGrid = (
-    webcamId: string,
-    field: 'gridW' | 'gridH',
-    value: number,
-  ) => {
+  const updateWebcamGrid = (webcamId: string, field: 'gridW' | 'gridH', value: number) => {
     setSelectedWebcams(
-      selectedWebcams.map((w) =>
-        w.webcamId === webcamId ? { ...w, [field]: value } : w,
-      ),
+      selectedWebcams.map((w) => (w.webcamId === webcamId ? { ...w, [field]: value } : w))
     );
   };
 
@@ -187,9 +171,7 @@ export default function DashboardEditor() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold">Create Dashboard</h1>
-              <p className="mt-2 text-slate-300">
-                Design your custom webcam dashboard
-              </p>
+              <p className="mt-2 text-slate-300">Design your custom webcam dashboard</p>
             </div>
             <button
               onClick={() => router.back()}
@@ -216,9 +198,7 @@ export default function DashboardEditor() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    Title *
-                  </label>
+                  <label className="mb-2 block text-sm font-medium">Title *</label>
                   <input
                     type="text"
                     value={title}
@@ -230,9 +210,7 @@ export default function DashboardEditor() {
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium">
-                    Description
-                  </label>
+                  <label className="mb-2 block text-sm font-medium">Description</label>
                   <textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -256,9 +234,7 @@ export default function DashboardEditor() {
               ) : (
                 <div className="space-y-2">
                   {availableWebcams.map((webcam) => {
-                    const isAdded = selectedWebcams.some(
-                      (w) => w.webcamId === webcam.id,
-                    );
+                    const isAdded = selectedWebcams.some((w) => w.webcamId === webcam.id);
 
                     return (
                       <div
@@ -280,11 +256,7 @@ export default function DashboardEditor() {
                           <span className="font-medium">{webcam.name}</span>
                         </div>
                         <button
-                          onClick={() =>
-                            isAdded
-                              ? removeWebcam(webcam.id)
-                              : addWebcam(webcam.id)
-                          }
+                          onClick={() => (isAdded ? removeWebcam(webcam.id) : addWebcam(webcam.id))}
                           className={`rounded px-3 py-1 text-sm font-medium transition-colors ${
                             isAdded
                               ? 'bg-red-600 hover:bg-red-700'
@@ -315,9 +287,7 @@ export default function DashboardEditor() {
               ) : (
                 <div className="space-y-3">
                   {selectedWebcams.map((dashboardWebcam, index) => {
-                    const webcam = availableWebcams.find(
-                      (w) => w.id === dashboardWebcam.webcamId,
-                    );
+                    const webcam = availableWebcams.find((w) => w.id === dashboardWebcam.webcamId);
 
                     if (!webcam) return null;
 
@@ -356,17 +326,11 @@ export default function DashboardEditor() {
 
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="mb-1 block text-xs text-slate-400">
-                              Width
-                            </label>
+                            <label className="mb-1 block text-xs text-slate-400">Width</label>
                             <select
                               value={dashboardWebcam.gridW}
                               onChange={(e) =>
-                                updateWebcamGrid(
-                                  webcam.id,
-                                  'gridW',
-                                  parseInt(e.target.value),
-                                )
+                                updateWebcamGrid(webcam.id, 'gridW', parseInt(e.target.value))
                               }
                               className="w-full rounded border border-white/10 bg-white/5 px-2 py-1 text-sm"
                             >
@@ -378,17 +342,11 @@ export default function DashboardEditor() {
                             </select>
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs text-slate-400">
-                              Height
-                            </label>
+                            <label className="mb-1 block text-xs text-slate-400">Height</label>
                             <select
                               value={dashboardWebcam.gridH}
                               onChange={(e) =>
-                                updateWebcamGrid(
-                                  webcam.id,
-                                  'gridH',
-                                  parseInt(e.target.value),
-                                )
+                                updateWebcamGrid(webcam.id, 'gridH', parseInt(e.target.value))
                               }
                               className="w-full rounded border border-white/10 bg-white/5 px-2 py-1 text-sm"
                             >
@@ -422,9 +380,7 @@ export default function DashboardEditor() {
                 <h3 className="mb-4 text-lg font-semibold">Preview</h3>
                 <div className="grid gap-3 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                   {selectedWebcams.map((dashboardWebcam) => {
-                    const webcam = availableWebcams.find(
-                      (w) => w.id === dashboardWebcam.webcamId,
-                    );
+                    const webcam = availableWebcams.find((w) => w.id === dashboardWebcam.webcamId);
 
                     if (!webcam || !webcam.snapshots[0]) return null;
 

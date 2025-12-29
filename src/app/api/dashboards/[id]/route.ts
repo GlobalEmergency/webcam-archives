@@ -19,16 +19,13 @@ const updateDashboardSchema = z.object({
         gridY: z.number().int().min(0).default(0),
         gridW: z.number().int().min(1).max(12).default(1),
         gridH: z.number().int().min(1).max(12).default(1),
-      }),
+      })
     )
     .optional(),
 });
 
 // GET /api/dashboards/[id] - Get dashboard by ID or slug
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
 
@@ -89,10 +86,7 @@ export async function GET(
     }
 
     if (!dashboard) {
-      return NextResponse.json(
-        { error: 'Dashboard not found' },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Dashboard not found' }, { status: 404 });
     }
 
     // Check if dashboard is public or user is owner
@@ -100,36 +94,24 @@ export async function GET(
 
     if (!dashboard.isPublic) {
       if (!user || dashboard.userId !== user.userId) {
-        return NextResponse.json(
-          { error: 'Dashboard not found' },
-          { status: 404 },
-        );
+        return NextResponse.json({ error: 'Dashboard not found' }, { status: 404 });
       }
     }
 
     return NextResponse.json(dashboard);
   } catch (error) {
     console.error('Error fetching dashboard:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch dashboard' },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'Failed to fetch dashboard' }, { status: 500 });
   }
 }
 
 // PATCH /api/dashboards/[id] - Update dashboard
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = getAuthUser(request);
 
     if (!user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const { id } = await params;
@@ -141,16 +123,13 @@ export async function PATCH(
     });
 
     if (!existingDashboard) {
-      return NextResponse.json(
-        { error: 'Dashboard not found' },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Dashboard not found' }, { status: 404 });
     }
 
     if (existingDashboard.userId !== user.userId) {
       return NextResponse.json(
         { error: 'You do not have permission to update this dashboard' },
-        { status: 403 },
+        { status: 403 }
       );
     }
 
@@ -166,10 +145,7 @@ export async function PATCH(
       });
 
       if (existingWebcams.length !== webcamIds.length) {
-        return NextResponse.json(
-          { error: 'One or more webcams not found' },
-          { status: 400 },
-        );
+        return NextResponse.json({ error: 'One or more webcams not found' }, { status: 400 });
       }
 
       // Delete existing webcam associations and create new ones
@@ -231,31 +207,25 @@ export async function PATCH(
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: 'Validation error', details: error.issues },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
     console.error('Error updating dashboard:', error);
-    return NextResponse.json(
-      { error: 'Failed to update dashboard' },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'Failed to update dashboard' }, { status: 500 });
   }
 }
 
 // DELETE /api/dashboards/[id] - Delete dashboard
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const user = getAuthUser(request);
 
     if (!user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const { id } = await params;
@@ -267,16 +237,13 @@ export async function DELETE(
     });
 
     if (!existingDashboard) {
-      return NextResponse.json(
-        { error: 'Dashboard not found' },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Dashboard not found' }, { status: 404 });
     }
 
     if (existingDashboard.userId !== user.userId) {
       return NextResponse.json(
         { error: 'You do not have permission to delete this dashboard' },
-        { status: 403 },
+        { status: 403 }
       );
     }
 
@@ -288,9 +255,6 @@ export async function DELETE(
     return NextResponse.json({ message: 'Dashboard deleted successfully' });
   } catch (error) {
     console.error('Error deleting dashboard:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete dashboard' },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'Failed to delete dashboard' }, { status: 500 });
   }
 }

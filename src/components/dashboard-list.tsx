@@ -86,9 +86,7 @@ export default function DashboardList() {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <p className="text-xl text-slate-300">
-            No dashboards found. Be the first to create one!
-          </p>
+          <p className="text-xl text-slate-300">No dashboards found. Be the first to create one!</p>
           <Link
             href="/dashboards/new"
             className="mt-4 inline-block rounded-lg bg-blue-600 px-6 py-3 font-medium transition-colors hover:bg-blue-700"
@@ -131,14 +129,9 @@ export default function DashboardList() {
                     </div>
                   ))}
                   {previewSnapshots.length < 3 &&
-                    Array.from({ length: 3 - previewSnapshots.length }).map(
-                      (_, index) => (
-                        <div
-                          key={`placeholder-${index}`}
-                          className="bg-slate-700"
-                        />
-                      ),
-                    )}
+                    Array.from({ length: 3 - previewSnapshots.length }).map((_, index) => (
+                      <div key={`placeholder-${index}`} className="bg-slate-700" />
+                    ))}
                 </div>
               ) : (
                 <div className="flex h-full items-center justify-center">
@@ -149,21 +142,15 @@ export default function DashboardList() {
 
             {/* Dashboard Info */}
             <div className="p-4">
-              <h3 className="text-xl font-semibold group-hover:text-blue-400">
-                {dashboard.title}
-              </h3>
+              <h3 className="text-xl font-semibold group-hover:text-blue-400">{dashboard.title}</h3>
 
               {dashboard.description && (
-                <p className="mt-2 line-clamp-2 text-sm text-slate-300">
-                  {dashboard.description}
-                </p>
+                <p className="mt-2 line-clamp-2 text-sm text-slate-300">{dashboard.description}</p>
               )}
 
               <div className="mt-4 flex items-center justify-between text-sm text-slate-400">
                 <span>{dashboard._count.webcams} webcams</span>
-                <span>
-                  {new Date(dashboard.createdAt).toLocaleDateString()}
-                </span>
+                <span>{new Date(dashboard.createdAt).toLocaleDateString()}</span>
               </div>
 
               <div className="mt-2 text-xs text-slate-500">

@@ -31,7 +31,7 @@ const createDashboardSchema = z.object({
         gridY: z.number().int().min(0).default(0),
         gridW: z.number().int().min(1).max(12).default(1),
         gridH: z.number().int().min(1).max(12).default(1),
-      }),
+      })
     )
     .optional(),
 });
@@ -44,9 +44,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100);
     const offset = parseInt(searchParams.get('offset') || '0');
 
-    const where = userId
-      ? { userId, isPublic: true }
-      : { isPublic: true };
+    const where = userId ? { userId, isPublic: true } : { isPublic: true };
 
     const [dashboards, total] = await Promise.all([
       prisma.dashboard.findMany({
@@ -91,10 +89,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error fetching dashboards:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch dashboards' },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'Failed to fetch dashboards' }, { status: 500 });
   }
 }
 
@@ -104,10 +99,7 @@ export async function POST(request: NextRequest) {
     const user = getAuthUser(request);
 
     if (!user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -133,10 +125,7 @@ export async function POST(request: NextRequest) {
       });
 
       if (existingWebcams.length !== webcamIds.length) {
-        return NextResponse.json(
-          { error: 'One or more webcams not found' },
-          { status: 400 },
-        );
+        return NextResponse.json({ error: 'One or more webcams not found' }, { status: 400 });
       }
     }
 
@@ -189,14 +178,11 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: 'Validation error', details: error.issues },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
     console.error('Error creating dashboard:', error);
-    return NextResponse.json(
-      { error: 'Failed to create dashboard' },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'Failed to create dashboard' }, { status: 500 });
   }
 }

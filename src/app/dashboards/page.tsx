@@ -17,9 +17,7 @@ export default function DashboardsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold">Webcam Dashboards</h1>
-              <p className="mt-2 text-slate-300">
-                Browse public dashboards or create your own
-              </p>
+              <p className="mt-2 text-slate-300">Browse public dashboards or create your own</p>
             </div>
             <div className="flex gap-3">
               <Link
