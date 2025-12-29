@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { getAuthUser } from '@/../lib/auth';
-import { getSignedS3Url } from '@/../lib/s3';
+import { imageUrlService } from '@/../lib/services/ImageUrlService';
 import { z } from 'zod';
 
 const prisma = new PrismaClient();
@@ -99,28 +99,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       }
     }
 
-    // Sign S3 URLs for all snapshots
-    const dashboardWithSignedUrls = {
-      ...dashboard,
-      webcams: await Promise.all(
-        dashboard.webcams.map(async (dashboardWebcam) => ({
-          ...dashboardWebcam,
-          webcam: {
-            ...dashboardWebcam.webcam,
-            snapshots: await Promise.all(
-              dashboardWebcam.webcam.snapshots.map(async (snapshot) => {
-                const keyToSign = snapshot.s3Key || snapshot.s3Url;
-                const signedUrl = await getSignedS3Url(keyToSign);
-                return {
-                  ...snapshot,
-                  s3Url: signedUrl || snapshot.s3Url,
-                };
-              })
-            ),
-          },
-        }))
-      ),
-    };
+    // Sign S3 URLs for all snapshots using centralized service
+    const dashboardWithSignedUrls = await imageUrlService.signDashboardUrls(dashboard);
 
     return NextResponse.json(dashboardWithSignedUrls);
   } catch (error) {
