@@ -249,7 +249,6 @@ export default function DashboardEditor() {
                                 alt={webcam.name}
                                 fill
                                 className="object-cover"
-                                unoptimized
                               />
                             </div>
                           )}
@@ -399,7 +398,6 @@ export default function DashboardEditor() {
                             alt={webcam.name}
                             fill
                             className="object-cover"
-                            unoptimized
                           />
                         </div>
                         <div className="bg-black/40 p-2">

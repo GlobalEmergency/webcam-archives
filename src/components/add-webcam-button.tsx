@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 
 export function AddWebcamButton() {
+  const router = useRouter();
   const { token, isAdmin } = useAuth();
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
@@ -28,7 +30,7 @@ export function AddWebcamButton() {
       if (response.ok) {
         setShowModal(false);
         setFormData({ name: '', url: '', refreshRate: 900 });
-        window.location.reload();
+        router.refresh();
       }
     } catch (error) {
       console.error('Failed to add webcam:', error);

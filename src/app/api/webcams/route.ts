@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma.js';
-import { getSignedS3Url } from '../../../../lib/s3.js';
+import { imageUrlService } from '../../../../lib/services/ImageUrlService.js';
 import { schemas } from '../../../../lib/middleware.js';
 import { requireAdmin } from '../../../../lib/auth-middleware';
 
@@ -16,31 +16,14 @@ export async function GET() {
       },
     });
 
-    const webcamsWithSignedUrls = await Promise.all(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      webcams.map(async (webcam: any) => {
-        if (webcam.snapshots && webcam.snapshots.length > 0) {
-          const snapshot = webcam.snapshots[0];
-          const keyToSign = snapshot.s3Key || snapshot.s3Url;
-          const signedUrl = await getSignedS3Url(keyToSign);
+    // Sign all S3/CloudFront URLs using centralized service
+    const webcamsWithSignedUrls = await imageUrlService.signWebcamsUrls(webcams);
 
-          if (signedUrl) {
-            return {
-              ...webcam,
-              snapshots: [
-                {
-                  ...snapshot,
-                  s3Url: signedUrl,
-                },
-              ],
-            };
-          }
-        }
-        return webcam;
-      })
-    );
-
-    return NextResponse.json(webcamsWithSignedUrls);
+    return NextResponse.json(webcamsWithSignedUrls, {
+      headers: {
+        'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+      },
+    });
   } catch (error) {
     if (process.env.NODE_ENV === 'development') {
       console.error('API Error:', error);
