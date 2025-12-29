@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { WebcamCard } from './webcam-card';
 
@@ -50,17 +51,19 @@ interface DashboardViewProps {
 }
 
 export default function DashboardView({ dashboard }: DashboardViewProps) {
-  // Auto-refresh dashboard every 5 minutes
+  const router = useRouter();
+
+  // Auto-refresh dashboard every 5 minutes - fetch latest data without full page reload
   useEffect(() => {
     const interval = setInterval(
       () => {
-        window.location.reload();
+        router.refresh();
       },
       5 * 60 * 1000
     );
 
     return () => clearInterval(interval);
-  }, []);
+  }, [router]);
 
   // Sort webcams by position
   const sortedWebcams = [...dashboard.webcams].sort((a, b) => a.position - b.position);

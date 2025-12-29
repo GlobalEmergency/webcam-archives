@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
 import { getAuthUser } from '@/../lib/auth';
 import { imageUrlService } from '@/../lib/services/ImageUrlService';
+import { prisma } from '@/../lib/prisma';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 // Helper function to generate SEO-friendly slug
 function generateSlug(title: string): string {
@@ -85,12 +83,19 @@ export async function GET(request: NextRequest) {
     // Sign all S3/CloudFront URLs using centralized service
     const dashboardsWithSignedUrls = await imageUrlService.signDashboardsUrls(dashboards);
 
-    return NextResponse.json({
-      data: dashboardsWithSignedUrls,
-      total,
-      limit,
-      offset,
-    });
+    return NextResponse.json(
+      {
+        data: dashboardsWithSignedUrls,
+        total,
+        limit,
+        offset,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+        },
+      }
+    );
   } catch (error) {
     console.error('Error fetching dashboards:', error);
     return NextResponse.json({ error: 'Failed to fetch dashboards' }, { status: 500 });

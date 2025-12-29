@@ -367,7 +367,6 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
                 alt={currentWebcam.name}
                 fill
                 className="object-contain"
-                unoptimized
                 priority
               />
             </div>

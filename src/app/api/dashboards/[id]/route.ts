@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
 import { getAuthUser } from '@/../lib/auth';
 import { imageUrlService } from '@/../lib/services/ImageUrlService';
+import { prisma } from '@/../lib/prisma';
 import { z } from 'zod';
-
-const prisma = new PrismaClient();
 
 // Validation schema for updating dashboard
 const updateDashboardSchema = z.object({
@@ -25,66 +23,42 @@ const updateDashboardSchema = z.object({
     .optional(),
 });
 
+// Shared Prisma include structure for dashboard queries
+const dashboardInclude = {
+  user: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+  webcams: {
+    include: {
+      webcam: {
+        include: {
+          snapshots: {
+            orderBy: { capturedAt: 'desc' as const },
+            take: 1,
+          },
+        },
+      },
+    },
+    orderBy: { position: 'asc' as const },
+  },
+};
+
 // GET /api/dashboards/[id] - Get dashboard by ID or slug
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
 
-    // Try to find by ID first, then by slug
-    let dashboard = await prisma.dashboard.findUnique({
-      where: { id },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        webcams: {
-          include: {
-            webcam: {
-              include: {
-                snapshots: {
-                  orderBy: { capturedAt: 'desc' },
-                  take: 1,
-                },
-              },
-            },
-          },
-          orderBy: { position: 'asc' },
-        },
+    // Single query using OR condition to check both ID and slug
+    const dashboard = await prisma.dashboard.findFirst({
+      where: {
+        OR: [{ id }, { slug: id }],
       },
+      include: dashboardInclude,
     });
-
-    // If not found by ID, try slug
-    if (!dashboard) {
-      dashboard = await prisma.dashboard.findUnique({
-        where: { slug: id },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-            },
-          },
-          webcams: {
-            include: {
-              webcam: {
-                include: {
-                  snapshots: {
-                    orderBy: { capturedAt: 'desc' },
-                    take: 1,
-                  },
-                },
-              },
-            },
-            orderBy: { position: 'asc' },
-          },
-        },
-      });
-    }
 
     if (!dashboard) {
       return NextResponse.json({ error: 'Dashboard not found' }, { status: 404 });
@@ -102,7 +76,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // Sign S3 URLs for all snapshots using centralized service
     const dashboardWithSignedUrls = await imageUrlService.signDashboardUrls(dashboard);
 
-    return NextResponse.json(dashboardWithSignedUrls);
+    return NextResponse.json(dashboardWithSignedUrls, {
+      headers: {
+        'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+      },
+    });
   } catch (error) {
     console.error('Error fetching dashboard:', error);
     return NextResponse.json({ error: 'Failed to fetch dashboard' }, { status: 500 });
@@ -182,28 +160,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           },
         }),
       },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        webcams: {
-          include: {
-            webcam: {
-              include: {
-                snapshots: {
-                  orderBy: { capturedAt: 'desc' },
-                  take: 1,
-                },
-              },
-            },
-          },
-          orderBy: { position: 'asc' },
-        },
-      },
+      include: dashboardInclude,
     });
 
     return NextResponse.json(dashboard);

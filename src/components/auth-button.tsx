@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { AuthModal } from './auth-modal';
 
 export function AuthButton() {
+  const router = useRouter();
   const { user, logout, isLoading } = useAuth();
   const [showModal, setShowModal] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -90,7 +92,7 @@ export function AuthButton() {
               onClick={() => {
                 logout();
                 setShowDropdown(false);
-                window.location.reload();
+                router.refresh();
               }}
               className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-white transition-colors hover:bg-white/10"
             >

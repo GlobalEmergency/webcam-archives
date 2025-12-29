@@ -192,7 +192,6 @@ export default function MyDashboards() {
                                 alt={`Preview ${index + 1}`}
                                 fill
                                 className="object-cover"
-                                unoptimized
                               />
                             </div>
                           ))}

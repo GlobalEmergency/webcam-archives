@@ -84,9 +84,7 @@ export function WebcamCard({
           }
         }}
       >
-        {latestSnapshot && (
-          <Image src={imageUrl} alt={webcam.name} fill className="object-cover" unoptimized />
-        )}
+        {latestSnapshot && <Image src={imageUrl} alt={webcam.name} fill className="object-cover" />}
         <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all hover:bg-black/30 hover:opacity-100">
           <svg
             className="h-12 w-12 text-white"

@@ -19,7 +19,11 @@ export async function GET() {
     // Sign all S3/CloudFront URLs using centralized service
     const webcamsWithSignedUrls = await imageUrlService.signWebcamsUrls(webcams);
 
-    return NextResponse.json(webcamsWithSignedUrls);
+    return NextResponse.json(webcamsWithSignedUrls, {
+      headers: {
+        'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
+      },
+    });
   } catch (error) {
     if (process.env.NODE_ENV === 'development') {
       console.error('API Error:', error);
