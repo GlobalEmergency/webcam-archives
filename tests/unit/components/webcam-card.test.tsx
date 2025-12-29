@@ -84,11 +84,6 @@ describe('WebcamCard', () => {
     expect(screen.queryByRole('button', { name: /capture/i })).not.toBeInTheDocument();
   });
 
-  it('renders history button', () => {
-    render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} />);
-    expect(screen.getByRole('button', { name: /history/i })).toBeInTheDocument();
-  });
-
   it('does not render delete button for non-admin users', () => {
     render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} />);
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();

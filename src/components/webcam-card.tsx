@@ -128,33 +128,22 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex gap-2">
+        {isAdmin && (
+          <div className="flex flex-col gap-2">
             <button
-              onClick={() => window.open(`/webcams/${webcam.id}/history`, '_blank')}
-              className="flex-1 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"
+              onClick={handleCapture}
+              className="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700"
             >
-              History
+              Capture
             </button>
-            {isAdmin && (
-              <button
-                onClick={handleCapture}
-                className="flex-1 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700"
-              >
-                Capture
-              </button>
-            )}
-          </div>
-
-          {isAdmin && (
             <button
               onClick={() => setShowDeleteConfirm(true)}
               className="w-full rounded-lg bg-red-600/20 px-4 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-600/30"
             >
               Delete
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Delete Confirmation Modal */}
