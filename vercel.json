@@ -4,7 +4,7 @@
   "crons": [
     {
       "path": "/api/cron/process-webcams",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/3 * * * *"
     }
   ]
 }
