@@ -7,11 +7,17 @@ import { useAuth } from '@/contexts/auth-context';
 
 interface WebcamCardProps {
   webcam: WebcamWithLatestSnapshot;
-  onUpdate: () => void;
+  onUpdate?: () => void;
   onImageClick?: () => void;
+  showAdminButtons?: boolean;
 }
 
-export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) {
+export function WebcamCard({
+  webcam,
+  onUpdate,
+  onImageClick,
+  showAdminButtons = true,
+}: WebcamCardProps) {
   const { token, isAdmin } = useAuth();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -37,7 +43,7 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
         },
       });
       if (response.ok) {
-        onUpdate();
+        onUpdate?.();
       }
     } catch (error) {
       console.error('Failed to capture:', error);
@@ -55,7 +61,7 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
       });
 
       if (response.ok) {
-        onUpdate();
+        onUpdate?.();
       }
     } catch (error) {
       console.error('Failed to delete:', error);
@@ -128,7 +134,7 @@ export function WebcamCard({ webcam, onUpdate, onImageClick }: WebcamCardProps) 
           </div>
         </div>
 
-        {isAdmin && (
+        {showAdminButtons && isAdmin && (
           <div className="flex flex-col gap-2">
             <button
               onClick={handleCapture}

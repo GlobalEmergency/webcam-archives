@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { WebcamGrid } from '@/components/webcam-grid';
 import { AddWebcamButton } from '@/components/add-webcam-button';
 import { AuthButton } from '@/components/auth-button';
@@ -17,7 +18,13 @@ export default async function Home() {
               Monitor and archive webcam snapshots
             </p>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <Link
+              href="/dashboards"
+              className="rounded-lg bg-purple-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700 sm:px-4"
+            >
+              Browse Dashboards
+            </Link>
             <AddWebcamButton />
             <AuthButton />
           </div>

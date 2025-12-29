@@ -16,6 +16,7 @@ model Webcam {
   active       Boolean    @default(true)
   createdAt    DateTime   @default(now()) @map("created_at")
   snapshots    Snapshot[]
+  dashboards   DashboardWebcam[]
 
   @@map("webcams")
 }
@@ -44,13 +45,48 @@ enum UserRole {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String
-  name      String?
-  role      UserRole @default(USER)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id         String      @id @default(cuid())
+  email      String      @unique
+  password   String
+  name       String?
+  role       UserRole    @default(USER)
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+  dashboards Dashboard[]
 
   @@map("users")
+}
+
+model Dashboard {
+  id          String            @id @default(cuid())
+  title       String
+  slug        String            @unique
+  description String?
+  userId      String            @map("user_id")
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isPublic    Boolean           @default(true) @map("is_public")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  webcams     DashboardWebcam[]
+
+  @@index([slug])
+  @@index([userId])
+  @@map("dashboards")
+}
+
+model DashboardWebcam {
+  id          String    @id @default(cuid())
+  dashboardId String    @map("dashboard_id")
+  dashboard   Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  webcamId    String    @map("webcam_id")
+  webcam      Webcam    @relation(fields: [webcamId], references: [id], onDelete: Cascade)
+  position    Int       @default(0) // Display order
+  gridX       Int       @default(0) @map("grid_x") // X position in grid
+  gridY       Int       @default(0) @map("grid_y") // Y position in grid
+  gridW       Int       @default(1) @map("grid_w") // Width in grid units
+  gridH       Int       @default(1) @map("grid_h") // Height in grid units
+
+  @@unique([dashboardId, webcamId])
+  @@index([dashboardId])
+  @@map("dashboard_webcams")
 }
