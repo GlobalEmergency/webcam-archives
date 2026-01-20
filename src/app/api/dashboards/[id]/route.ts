@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { getAuthUser } from '@/../lib/auth';
 import { z } from 'zod';
+import { transformSnapshotsArray } from '@/lib/utils/cdn';
 
 const prisma = new PrismaClient();
 
@@ -98,7 +99,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       }
     }
 
-    return NextResponse.json(dashboard);
+    // Transform S3 URLs to CloudFront URLs
+    const dashboardWithCDN = {
+      ...dashboard,
+      webcams: dashboard.webcams.map((webcam) => ({
+        ...webcam,
+        webcam: {
+          ...webcam.webcam,
+          snapshots: transformSnapshotsArray(webcam.webcam.snapshots),
+        },
+      })),
+    };
+
+    return NextResponse.json(dashboardWithCDN);
   } catch (error) {
     console.error('Error fetching dashboard:', error);
     return NextResponse.json({ error: 'Failed to fetch dashboard' }, { status: 500 });
@@ -202,7 +215,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       },
     });
 
-    return NextResponse.json(dashboard);
+    // Transform S3 URLs to CloudFront URLs
+    const dashboardWithCDN = {
+      ...dashboard,
+      webcams: dashboard.webcams.map((webcam) => ({
+        ...webcam,
+        webcam: {
+          ...webcam.webcam,
+          snapshots: transformSnapshotsArray(webcam.webcam.snapshots),
+        },
+      })),
+    };
+
+    return NextResponse.json(dashboardWithCDN);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

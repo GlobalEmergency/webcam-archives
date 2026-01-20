@@ -45,7 +45,14 @@ interface Dashboard {
 }
 
 async function getDashboard(slug: string): Promise<Dashboard | null> {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+  // In server-side rendering, use the internal API URL
+  // In production, use the public base URL
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
+    (typeof window === 'undefined'
+      ? process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : 'http://localhost:3001'  // Match the actual dev server port
+      : '');
 
   try {
     const res = await fetch(`${baseUrl}/api/dashboards/${slug}`, {
