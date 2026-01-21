@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
 import { WebcamCard } from './webcam-card';
 import { Header } from './Header';
 import { Footer } from './Footer';
-import { trackDashboardView, trackNavigation } from '@/lib/analytics';
+import { trackDashboardView } from '@/lib/analytics';
 
 interface DashboardWebcam {
   id: string;
