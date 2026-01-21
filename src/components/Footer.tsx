@@ -35,7 +35,10 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() =>
-                  handleLinkClick('GlobalEmergency Webcam Archives', 'https://www.globalemergency.online/proyectos/webcam-archives')
+                  handleLinkClick(
+                    'GlobalEmergency Webcam Archives',
+                    'https://www.globalemergency.online/proyectos/webcam-archives'
+                  )
                 }
                 className="font-medium text-purple-400 transition-colors hover:text-purple-300 hover:underline"
               >
@@ -115,7 +118,10 @@ export function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() =>
-                handleLinkClick('GlobalEmergency Webcam Archives', 'https://www.globalemergency.online/proyectos/webcam-archives')
+                handleLinkClick(
+                  'GlobalEmergency Webcam Archives',
+                  'https://www.globalemergency.online/proyectos/webcam-archives'
+                )
               }
               className="text-purple-400 transition-colors hover:text-purple-300 hover:underline"
             >

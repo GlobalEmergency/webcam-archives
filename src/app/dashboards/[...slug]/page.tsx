@@ -113,14 +113,23 @@ async function getDashboard(slug: string): Promise<Dashboard | null> {
       return null;
     }
 
-    // Transform S3 URLs to CloudFront URLs
+    // Transform S3 URLs to CloudFront URLs and serialize dates
     const dashboardWithCDN = {
       ...dashboard,
+      createdAt: dashboard.createdAt.toISOString(),
+      updatedAt: dashboard.updatedAt.toISOString(),
       webcams: dashboard.webcams.map((webcam) => ({
         ...webcam,
         webcam: {
           ...webcam.webcam,
-          snapshots: transformSnapshotsArray(webcam.webcam.snapshots),
+          createdAt: webcam.webcam.createdAt.toISOString(),
+          snapshots: transformSnapshotsArray(webcam.webcam.snapshots).map((snapshot) => ({
+            ...snapshot,
+            capturedAt:
+              typeof snapshot.capturedAt === 'string'
+                ? snapshot.capturedAt
+                : snapshot.capturedAt.toISOString(),
+          })),
         },
       })),
     };
