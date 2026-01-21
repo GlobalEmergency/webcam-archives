@@ -5,6 +5,15 @@ import Image from 'next/image';
 import type { Snapshot, WebcamWithLatestSnapshot } from '@/lib/types/webcam';
 import { useAdjacentImagePreload } from '@/hooks/useImagePreload';
 import { ImagePreload } from './image-preload';
+import {
+  trackWebcamView,
+  trackSnapshotNavigate,
+  trackWebcamSwitch,
+  trackZoomChange,
+  trackPanInteraction,
+  trackKeyboardNavigation,
+  trackTouchGesture,
+} from '@/lib/analytics';
 
 interface WebcamViewerProps {
   isOpen: boolean;
@@ -109,6 +118,24 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
     }
   }, [isOpen, currentWebcam, fetchSnapshots, targetTimestamp]);
 
+  // Track webcam view when opened or changed
+  useEffect(() => {
+    if (isOpen && currentWebcam && snapshots.length > 0) {
+      const currentSnapshot = snapshots[currentSnapshotIndex];
+      if (currentSnapshot) {
+        trackWebcamView({
+          webcam_id: currentWebcam.id,
+          webcam_name: currentWebcam.name,
+          snapshot_timestamp: (
+            currentSnapshot.detectedDatetime || currentSnapshot.capturedAt
+          ).toString(),
+          snapshot_position: currentSnapshotIndex,
+          total_snapshots: snapshots.length,
+        });
+      }
+    }
+  }, [isOpen, currentWebcam, snapshots, currentSnapshotIndex]);
+
   // Handle keyboard navigation
   useEffect(() => {
     if (!isOpen) return;
@@ -120,26 +147,74 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
           break;
         case 'ArrowLeft':
           handlePreviousSnapshot();
+          trackKeyboardNavigation({
+            key: 'ArrowLeft',
+            action: 'previous_snapshot',
+            webcam_id: currentWebcam.id,
+            webcam_name: currentWebcam.name,
+          });
           break;
         case 'ArrowRight':
           handleNextSnapshot();
+          trackKeyboardNavigation({
+            key: 'ArrowRight',
+            action: 'next_snapshot',
+            webcam_id: currentWebcam.id,
+            webcam_name: currentWebcam.name,
+          });
           break;
         case 'ArrowUp':
           handlePreviousWebcam();
+          trackKeyboardNavigation({
+            key: 'ArrowUp',
+            action: 'previous_webcam',
+            webcam_id: currentWebcam.id,
+            webcam_name: currentWebcam.name,
+          });
           break;
         case 'ArrowDown':
           handleNextWebcam();
+          trackKeyboardNavigation({
+            key: 'ArrowDown',
+            action: 'next_webcam',
+            webcam_id: currentWebcam.id,
+            webcam_name: currentWebcam.name,
+          });
           break;
         case '+':
         case '=':
-          setZoom((z) => Math.min(z + 0.5, 5));
+          setZoom((z) => {
+            const newZoom = Math.min(z + 0.5, 5);
+            trackZoomChange({
+              action: 'zoom_in',
+              webcam_id: currentWebcam.id,
+              webcam_name: currentWebcam.name,
+              new_zoom_level: newZoom,
+            });
+            return newZoom;
+          });
           break;
         case '-':
-          setZoom((z) => Math.max(z - 0.5, 1));
+          setZoom((z) => {
+            const newZoom = Math.max(z - 0.5, 1);
+            trackZoomChange({
+              action: 'zoom_out',
+              webcam_id: currentWebcam.id,
+              webcam_name: currentWebcam.name,
+              new_zoom_level: newZoom,
+            });
+            return newZoom;
+          });
           break;
         case '0':
           setZoom(1);
           setPosition({ x: 0, y: 0 });
+          trackZoomChange({
+            action: 'zoom_reset',
+            webcam_id: currentWebcam.id,
+            webcam_name: currentWebcam.name,
+            new_zoom_level: 1,
+          });
           break;
       }
     };
@@ -186,16 +261,20 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
       if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 50) {
         if (deltaY > 0) {
           handleNextWebcam();
+          trackTouchGesture('swipe_left', currentWebcam.id, currentWebcam.name);
         } else {
           handlePreviousWebcam();
+          trackTouchGesture('swipe_right', currentWebcam.id, currentWebcam.name);
         }
       }
       // Horizontal swipe for timeline
       else if (Math.abs(deltaX) > 50) {
         if (deltaX > 0) {
           handleNextSnapshot();
+          trackTouchGesture('swipe_left', currentWebcam.id, currentWebcam.name);
         } else {
           handlePreviousSnapshot();
+          trackTouchGesture('swipe_right', currentWebcam.id, currentWebcam.name);
         }
       }
     }
@@ -205,7 +284,18 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     const delta = e.deltaY > 0 ? -0.2 : 0.2;
-    setZoom((z) => Math.min(Math.max(z + delta, 1), 5));
+    setZoom((z) => {
+      const newZoom = Math.min(Math.max(z + delta, 1), 5);
+      if (Math.abs(newZoom - z) > 0.01) {
+        trackZoomChange({
+          action: delta > 0 ? 'zoom_in' : 'zoom_out',
+          webcam_id: currentWebcam.id,
+          webcam_name: currentWebcam.name,
+          new_zoom_level: newZoom,
+        });
+      }
+      return newZoom;
+    });
   };
 
   // Drag to pan when zoomed
@@ -226,44 +316,105 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   };
 
   const handleMouseUp = () => {
+    if (isDragging && zoom > 1) {
+      trackPanInteraction({
+        webcam_id: currentWebcam.id,
+        webcam_name: currentWebcam.name,
+        zoom_level: zoom,
+      });
+    }
     setIsDragging(false);
   };
 
   const handlePreviousSnapshot = () => {
-    setCurrentSnapshotIndex((prev) => (prev > 0 ? prev - 1 : prev));
+    setCurrentSnapshotIndex((prev) => {
+      if (prev > 0) {
+        const newIndex = prev - 1;
+        const snapshot = snapshots[newIndex];
+        if (snapshot) {
+          trackSnapshotNavigate({
+            direction: 'previous',
+            webcam_id: currentWebcam.id,
+            webcam_name: currentWebcam.name,
+            snapshot_timestamp: (snapshot.detectedDatetime || snapshot.capturedAt).toString(),
+            new_position: newIndex,
+            total_snapshots: snapshots.length,
+          });
+        }
+        return newIndex;
+      }
+      return prev;
+    });
   };
 
   const handleNextSnapshot = () => {
-    setCurrentSnapshotIndex((prev) => (prev < snapshots.length - 1 ? prev + 1 : prev));
+    setCurrentSnapshotIndex((prev) => {
+      if (prev < snapshots.length - 1) {
+        const newIndex = prev + 1;
+        const snapshot = snapshots[newIndex];
+        if (snapshot) {
+          trackSnapshotNavigate({
+            direction: 'next',
+            webcam_id: currentWebcam.id,
+            webcam_name: currentWebcam.name,
+            snapshot_timestamp: (snapshot.detectedDatetime || snapshot.capturedAt).toString(),
+            new_position: newIndex,
+            total_snapshots: snapshots.length,
+          });
+        }
+        return newIndex;
+      }
+      return prev;
+    });
   };
 
   const handlePreviousWebcam = () => {
     const currentIndex = allWebcams.findIndex((w) => w.id === currentWebcam.id);
     if (currentIndex > 0) {
+      const newWebcam = allWebcams[currentIndex - 1];
+      trackWebcamSwitch({
+        direction: 'previous',
+        from_webcam_id: currentWebcam.id,
+        to_webcam_id: newWebcam.id,
+        to_webcam_name: newWebcam.name,
+      });
       // Save current snapshot timestamp to find closest match in next webcam
       const currentSnapshot = snapshots[currentSnapshotIndex] || currentWebcam.snapshots?.[0];
       if (currentSnapshot) {
         setTargetTimestamp(new Date(currentSnapshot.capturedAt));
       }
-      setCurrentWebcam(allWebcams[currentIndex - 1]);
+      setCurrentWebcam(newWebcam);
     }
   };
 
   const handleNextWebcam = () => {
     const currentIndex = allWebcams.findIndex((w) => w.id === currentWebcam.id);
     if (currentIndex < allWebcams.length - 1) {
+      const newWebcam = allWebcams[currentIndex + 1];
+      trackWebcamSwitch({
+        direction: 'next',
+        from_webcam_id: currentWebcam.id,
+        to_webcam_id: newWebcam.id,
+        to_webcam_name: newWebcam.name,
+      });
       // Save current snapshot timestamp to find closest match in next webcam
       const currentSnapshot = snapshots[currentSnapshotIndex] || currentWebcam.snapshots?.[0];
       if (currentSnapshot) {
         setTargetTimestamp(new Date(currentSnapshot.capturedAt));
       }
-      setCurrentWebcam(allWebcams[currentIndex + 1]);
+      setCurrentWebcam(newWebcam);
     }
   };
 
   const resetZoom = () => {
     setZoom(1);
     setPosition({ x: 0, y: 0 });
+    trackZoomChange({
+      action: 'zoom_reset',
+      webcam_id: currentWebcam.id,
+      webcam_name: currentWebcam.name,
+      new_zoom_level: 1,
+    });
   };
 
   if (!isOpen) return null;
@@ -294,7 +445,18 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 rounded-md bg-white/10 px-3 py-1">
             <button
-              onClick={() => setZoom((z) => Math.max(z - 0.5, 1))}
+              onClick={() =>
+                setZoom((z) => {
+                  const newZoom = Math.max(z - 0.5, 1);
+                  trackZoomChange({
+                    action: 'zoom_out',
+                    webcam_id: currentWebcam.id,
+                    webcam_name: currentWebcam.name,
+                    new_zoom_level: newZoom,
+                  });
+                  return newZoom;
+                })
+              }
               className="text-white hover:text-purple-400"
               disabled={zoom <= 1}
             >
@@ -302,7 +464,18 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
             </button>
             <span className="text-sm text-white">{Math.round(zoom * 100)}%</span>
             <button
-              onClick={() => setZoom((z) => Math.min(z + 0.5, 5))}
+              onClick={() =>
+                setZoom((z) => {
+                  const newZoom = Math.min(z + 0.5, 5);
+                  trackZoomChange({
+                    action: 'zoom_in',
+                    webcam_id: currentWebcam.id,
+                    webcam_name: currentWebcam.name,
+                    new_zoom_level: newZoom,
+                  });
+                  return newZoom;
+                })
+              }
               className="text-white hover:text-purple-400"
               disabled={zoom >= 5}
             >
@@ -462,7 +635,23 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
               min="0"
               max={snapshots.length - 1}
               value={currentSnapshotIndex}
-              onChange={(e) => setCurrentSnapshotIndex(parseInt(e.target.value))}
+              onChange={(e) => {
+                const newIndex = parseInt(e.target.value);
+                const snapshot = snapshots[newIndex];
+                if (snapshot) {
+                  trackSnapshotNavigate({
+                    direction: newIndex > currentSnapshotIndex ? 'next' : 'previous',
+                    webcam_id: currentWebcam.id,
+                    webcam_name: currentWebcam.name,
+                    snapshot_timestamp: (
+                      snapshot.detectedDatetime || snapshot.capturedAt
+                    ).toString(),
+                    new_position: newIndex,
+                    total_snapshots: snapshots.length,
+                  });
+                }
+                setCurrentSnapshotIndex(newIndex);
+              }}
               className="w-full cursor-pointer"
               style={{
                 background: `linear-gradient(to right, #9333ea 0%, #9333ea ${(currentSnapshotIndex / (snapshots.length - 1)) * 100}%, rgba(255,255,255,0.2) ${(currentSnapshotIndex / (snapshots.length - 1)) * 100}%, rgba(255,255,255,0.2) 100%)`,

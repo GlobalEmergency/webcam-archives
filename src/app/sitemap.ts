@@ -1,7 +1,5 @@
 import { MetadataRoute } from 'next';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { prisma } from '@/lib/prisma';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://webcam-archives.com';
@@ -44,7 +42,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (error) {
     console.error('Error generating sitemap:', error);
     return staticPages;
-  } finally {
-    await prisma.$disconnect();
   }
 }

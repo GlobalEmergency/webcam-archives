@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
 import { getAuthUser } from '@/../lib/auth';
 import { z } from 'zod';
 import { transformSnapshotsArray } from '@/lib/utils/cdn';
-
-const prisma = new PrismaClient();
+import { prisma } from '@/lib/prisma';
 
 // Validation schema for updating dashboard
 const updateDashboardSchema = z.object({

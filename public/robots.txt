@@ -1,0 +1,18 @@
+# Webcam Archives - Robots.txt
+
+# Allow all crawlers to access public content
+User-agent: *
+Allow: /
+Allow: /dashboards/
+Allow: /api/dashboards/
+
+# Disallow private and admin routes
+Disallow: /api/admin/
+Disallow: /api/webhooks/
+Disallow: /api/cron/
+
+# Sitemap location
+Sitemap: https://webcam-archives.com/sitemap.xml
+
+# Crawl-delay to prevent overwhelming the server
+Crawl-delay: 1

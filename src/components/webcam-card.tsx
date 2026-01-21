@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import type { WebcamWithLatestSnapshot } from '@/lib/types/webcam';
 import { useAuth } from '@/contexts/auth-context';
+import { trackWebcamCardClick, trackWebcamCapture, trackWebcamDelete } from '@/lib/analytics';
 
 interface WebcamCardProps {
   webcam: WebcamWithLatestSnapshot;
@@ -35,6 +36,11 @@ export function WebcamCard({
       return;
     }
 
+    trackWebcamCapture({
+      webcam_id: webcam.id,
+      webcam_name: webcam.name,
+    });
+
     try {
       const response = await fetch(`/api/webcams/${webcam.id}/capture`, {
         method: 'POST',
@@ -52,6 +58,10 @@ export function WebcamCard({
 
   const handleDelete = async () => {
     setIsDeleting(true);
+    trackWebcamDelete({
+      webcam_id: webcam.id,
+      webcam_name: webcam.name,
+    });
     try {
       const response = await fetch(`/api/webcams/${webcam.id}`, {
         method: 'DELETE',
@@ -75,7 +85,14 @@ export function WebcamCard({
     <div className="glass overflow-hidden rounded-lg transition-transform hover:scale-105">
       <div
         className="relative h-48 cursor-pointer bg-gray-800"
-        onClick={onImageClick}
+        onClick={() => {
+          trackWebcamCardClick({
+            webcam_id: webcam.id,
+            webcam_name: webcam.name,
+            source: 'grid',
+          });
+          onImageClick?.();
+        }}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {

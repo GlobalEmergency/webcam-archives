@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import Image from 'next/image';
+import { Header } from '@/components/Header';
+import { Footer } from '@/components/Footer';
 
 interface Webcam {
   id: string;
@@ -157,31 +159,33 @@ export default function DashboardEditor() {
 
   if (authLoading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
-      {/* Header */}
-      <header className="border-b border-white/10 bg-black/20 backdrop-blur-xl">
+    <div className="flex min-h-screen flex-col">
+      <Header />
+
+      {/* Page Title Section */}
+      <div className="border-b border-white/10 bg-black/10 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold">Create Dashboard</h1>
+              <h1 className="text-3xl font-bold text-white">Create Dashboard</h1>
               <p className="mt-2 text-slate-300">Design your custom webcam dashboard</p>
             </div>
             <button
               onClick={() => router.back()}
-              className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/20"
+              className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"
             >
               Cancel
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
       <main className="container mx-auto px-4 py-8">
         <div className="grid gap-8 lg:grid-cols-2">
@@ -257,11 +261,10 @@ export default function DashboardEditor() {
                         </div>
                         <button
                           onClick={() => (isAdded ? removeWebcam(webcam.id) : addWebcam(webcam.id))}
-                          className={`rounded px-3 py-1 text-sm font-medium transition-colors ${
-                            isAdded
+                          className={`rounded px-3 py-1 text-sm font-medium transition-colors ${isAdded
                               ? 'bg-red-600 hover:bg-red-700'
                               : 'bg-blue-600 hover:bg-blue-700'
-                          }`}
+                            }`}
                         >
                           {isAdded ? 'Remove' : 'Add'}
                         </button>
@@ -414,6 +417,8 @@ export default function DashboardEditor() {
           </div>
         </div>
       </main>
+
+      <Footer />
     </div>
   );
 }

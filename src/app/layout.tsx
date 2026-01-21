@@ -3,40 +3,44 @@ import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'https://webcam-archives.com'),
   title: {
-    default: 'Webcam Archives - Live Webcam Monitoring & Dashboards',
+    default: 'Webcam Archives - Monitoreo y Archivo de Webcams en Tiempo Real',
     template: '%s | Webcam Archives',
   },
   description:
-    'Monitor and archive webcam snapshots. Create custom dashboards with multiple webcams. View live camera feeds and historical snapshots.',
+    'Plataforma para monitorear y archivar imágenes de webcams en tiempo real. Crea dashboards personalizados con múltiples cámaras, visualiza feeds en vivo y accede a instantáneas históricas.',
+  applicationName: 'Webcam Archives',
   keywords: [
     'webcam',
-    'monitoring',
-    'archive',
+    'monitoreo',
+    'archivo',
     'dashboard',
-    'live camera',
+    'cámara en vivo',
     'snapshot',
-    'surveillance',
+    'vigilancia',
     'CCTV',
-    'camera archive',
+    'archivo de cámaras',
+    'protección civil',
+    'emergencias',
+    'monitoreo ambiental',
   ],
-  authors: [{ name: 'Webcam Archives' }],
-  creator: 'Webcam Archives',
+  authors: [{ name: 'GlobalEmergency' }],
+  creator: 'GlobalEmergency',
   openGraph: {
     type: 'website',
     locale: 'es_ES',
     url: process.env.NEXT_PUBLIC_BASE_URL || 'https://webcam-archives.com',
     siteName: 'Webcam Archives',
-    title: 'Webcam Archives - Live Webcam Monitoring & Dashboards',
+    title: 'Webcam Archives - Monitoreo y Archivo de Webcams en Tiempo Real',
     description:
-      'Monitor and archive webcam snapshots. Create custom dashboards with multiple webcams.',
+      'Plataforma para monitorear y archivar imágenes de webcams. Crea dashboards personalizados con múltiples cámaras.',
     images: [],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Webcam Archives - Live Webcam Monitoring & Dashboards',
-    description:
-      'Monitor and archive webcam snapshots. Create custom dashboards with multiple webcams.',
+    title: 'Webcam Archives - Monitoreo y Archivo de Webcams',
+    description: 'Plataforma para monitorear y archivar imágenes de webcams en tiempo real.',
   },
   robots: {
     index: true,
@@ -53,6 +57,10 @@ export const metadata: Metadata = {
     // Add your verification codes here when you have them
     // google: 'your-google-verification-code',
     // yandex: 'your-yandex-verification-code',
+    // other: 'your-other-verification-code',
+  },
+  other: {
+    'theme-color': '#6b21a8', // purple-800 to match the design
   },
 };
 
@@ -63,6 +71,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
+      <head>
+        {/* Google Analytics */}
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-QLPQ020F6L"></script>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', 'G-QLPQ020F6L');
+            `,
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <Providers>{children}</Providers>
       </body>
