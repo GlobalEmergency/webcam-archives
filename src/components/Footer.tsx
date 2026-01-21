@@ -50,13 +50,13 @@ export function Footer() {
             <h3 className="mb-4 text-lg font-bold text-white">Código Abierto</h3>
             <div className="space-y-3">
               <a
-                href="https://github.com/global-emergency/webcam-archives"
+                href="https://github.com/GlobalEmergency/webcam-archives"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() =>
                   handleLinkClick(
                     'GitHub Repository',
-                    'https://github.com/global-emergency/webcam-archives'
+                    'https://github.com/GlobalEmergency/webcam-archives'
                   )
                 }
                 className="flex items-center gap-2 text-sm text-gray-300 transition-colors hover:text-white"
@@ -66,13 +66,13 @@ export function Footer() {
               </a>
 
               <a
-                href="https://github.com/global-emergency/webcam-archives/stargazers"
+                href="https://github.com/GlobalEmergency/webcam-archives/stargazers"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() =>
                   handleLinkClick(
                     'GitHub Stars',
-                    'https://github.com/global-emergency/webcam-archives/stargazers'
+                    'https://github.com/GlobalEmergency/webcam-archives/stargazers'
                   )
                 }
                 className="flex items-center gap-2 text-sm text-gray-300 transition-colors hover:text-yellow-400"
@@ -92,11 +92,11 @@ export function Footer() {
                 mejorarlo.
               </p>
               <a
-                href="https://github.com/sponsors/global-emergency"
+                href="https://github.com/sponsors/GlobalEmergency"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() =>
-                  handleLinkClick('GitHub Sponsors', 'https://github.com/sponsors/global-emergency')
+                  handleLinkClick('GitHub Sponsors', 'https://github.com/sponsors/GlobalEmergency')
                 }
                 className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-pink-600 to-purple-600 px-4 py-2 text-sm font-medium text-white transition-all hover:from-pink-700 hover:to-purple-700 hover:shadow-lg hover:shadow-purple-500/50"
               >
