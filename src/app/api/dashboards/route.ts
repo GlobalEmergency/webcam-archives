@@ -149,15 +149,15 @@ export async function POST(request: NextRequest) {
         userId: user.userId,
         webcams: validatedData.webcams
           ? {
-            create: validatedData.webcams.map((webcam, index) => ({
-              webcamId: webcam.webcamId,
-              position: webcam.position ?? index,
-              gridX: webcam.gridX,
-              gridY: webcam.gridY,
-              gridW: webcam.gridW,
-              gridH: webcam.gridH,
-            })),
-          }
+              create: validatedData.webcams.map((webcam, index) => ({
+                webcamId: webcam.webcamId,
+                position: webcam.position ?? index,
+                gridX: webcam.gridX,
+                gridY: webcam.gridY,
+                gridW: webcam.gridW,
+                gridH: webcam.gridH,
+              })),
+            }
           : undefined,
       },
       include: {

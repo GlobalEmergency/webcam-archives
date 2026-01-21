@@ -261,10 +261,11 @@ export default function DashboardEditor() {
                         </div>
                         <button
                           onClick={() => (isAdded ? removeWebcam(webcam.id) : addWebcam(webcam.id))}
-                          className={`rounded px-3 py-1 text-sm font-medium transition-colors ${isAdded
+                          className={`rounded px-3 py-1 text-sm font-medium transition-colors ${
+                            isAdded
                               ? 'bg-red-600 hover:bg-red-700'
                               : 'bg-blue-600 hover:bg-blue-700'
-                            }`}
+                          }`}
                         >
                           {isAdded ? 'Remove' : 'Add'}
                         </button>

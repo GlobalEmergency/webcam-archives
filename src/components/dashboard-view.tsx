@@ -113,13 +113,13 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
                 ...dashboardWebcam.webcam,
                 snapshots: firstSnapshot
                   ? ([
-                    {
-                      ...firstSnapshot,
-                      webcamId: dashboardWebcam.webcamId,
-                      s3Key: '',
-                      imageHash: '',
-                    },
-                  ] as any)
+                      {
+                        ...firstSnapshot,
+                        webcamId: dashboardWebcam.webcamId,
+                        s3Key: '',
+                        imageHash: '',
+                      },
+                    ] as any)
                   : ([] as any),
               };
 
