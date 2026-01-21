@@ -31,15 +31,15 @@ export function Footer() {
               <Globe className="h-4 w-4" />
               <span>Proyecto de</span>
               <a
-                href="https://www.globalemergency.online/"
+                href="https://www.globalemergency.online/proyectos/webcam-archives"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() =>
-                  handleLinkClick('GlobalEmergency Website', 'https://www.globalemergency.online/')
+                  handleLinkClick('GlobalEmergency Webcam Archives', 'https://www.globalemergency.online/proyectos/webcam-archives')
                 }
                 className="font-medium text-purple-400 transition-colors hover:text-purple-300 hover:underline"
               >
-                GlobalEmergency.online
+                Global Emergency
               </a>
             </div>
           </div>
@@ -111,15 +111,15 @@ export function Footer() {
           <p className="text-sm text-gray-400">
             © {new Date().getFullYear()}{' '}
             <a
-              href="https://www.globalemergency.online/"
+              href="https://www.globalemergency.online/proyectos/webcam-archives"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() =>
-                handleLinkClick('GlobalEmergency Website', 'https://www.globalemergency.online/')
+                handleLinkClick('GlobalEmergency Webcam Archives', 'https://www.globalemergency.online/proyectos/webcam-archives')
               }
               className="text-purple-400 transition-colors hover:text-purple-300 hover:underline"
             >
-              GlobalEmergency
+              Global Emergency
             </a>
             . Todos los derechos reservados.
           </p>
