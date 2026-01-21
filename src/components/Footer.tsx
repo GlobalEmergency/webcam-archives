@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Github, Heart, Star, Globe } from 'lucide-react';
 
 export function Footer() {

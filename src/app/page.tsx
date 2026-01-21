@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { WebcamGrid } from '@/components/webcam-grid';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
