@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Maximize } from 'lucide-react';
 import { WebcamCard } from './webcam-card';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { FullscreenDashboard } from './fullscreen-dashboard';
 import { trackDashboardView } from '@/lib/analytics';
 
 interface DashboardWebcam {
@@ -79,6 +81,67 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
   // Sort webcams by position
   const sortedWebcams = [...dashboard.webcams].sort((a, b) => a.position - b.position);
 
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Sync state with browser fullscreen changes
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
+  // Intercept F11 to trigger our custom fullscreen mode
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F11') {
+        e.preventDefault();
+        handleEnterFullscreen();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleEnterFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (err) {
+      console.error('Error attempting to enable full-screen mode:', err);
+      // Fallback
+      setIsFullscreen(true);
+    }
+  };
+
+  const handleExitFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        setIsFullscreen(false);
+      }
+    } catch (err) {
+      console.error('Error attempting to exit full-screen mode:', err);
+      setIsFullscreen(false);
+    }
+  };
+
+  if (isFullscreen) {
+    return (
+      <FullscreenDashboard
+        webcams={sortedWebcams}
+        onClose={handleExitFullscreen}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -86,14 +149,24 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
       {/* Dashboard Info Section */}
       <div className="border-b border-white/10 bg-black/10 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-6">
-          <div>
-            <h1 className="text-3xl font-bold text-white">{dashboard.title}</h1>
-            {dashboard.description && (
-              <p className="mt-2 text-slate-300">{dashboard.description}</p>
-            )}
-            <p className="mt-1 text-sm text-slate-400">
-              Created by {dashboard.user.name || dashboard.user.email}
-            </p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-white">{dashboard.title}</h1>
+              {dashboard.description && (
+                <p className="mt-2 text-slate-300">{dashboard.description}</p>
+              )}
+              <p className="mt-1 text-sm text-slate-400">
+                Created by {dashboard.user.name || dashboard.user.email}
+              </p>
+            </div>
+
+            <button
+              onClick={handleEnterFullscreen}
+              className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm transition-all hover:border-white/20 hover:bg-white/10"
+            >
+              <Maximize className="h-4 w-4 transition-transform group-hover:scale-110" />
+              Pantalla Completa
+            </button>
           </div>
         </div>
       </div>
@@ -114,13 +187,13 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
                 ...dashboardWebcam.webcam,
                 snapshots: firstSnapshot
                   ? ([
-                      {
-                        ...firstSnapshot,
-                        webcamId: dashboardWebcam.webcamId,
-                        s3Key: '',
-                        imageHash: '',
-                      },
-                    ] as any)
+                    {
+                      ...firstSnapshot,
+                      webcamId: dashboardWebcam.webcamId,
+                      s3Key: '',
+                      imageHash: '',
+                    },
+                  ] as any)
                   : ([] as any),
               };
 
