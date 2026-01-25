@@ -1,7 +1,7 @@
 // Service Worker for aggressive image caching
 // This caches all webcam images for faster loading and offline access
 
-const CACHE_NAME = 'webcam-archives-v1';
+const CACHE_NAME = 'webcam-archives-v3';
 const IMAGE_CACHE_NAME = 'webcam-images-v1';
 
 // Cache strategy: Network First with Cache Fallback
@@ -47,60 +47,79 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('s3') ||
     url.hostname.includes('cloudfront');
 
+  // Check if this is an API history request
+  const isHistoryApi = url.pathname === '/api/webcams/history';
+
   if (isImage) {
     event.respondWith(handleImageRequest(request));
+  } else if (isHistoryApi) {
+    event.respondWith(handleApiRequest(request));
   }
 });
 
 /**
- * Image caching strategy: Stale-While-Revalidate with long-term cache
- * 1. Return cached image immediately if available (fast!)
- * 2. Fetch new version in background and update cache
- * 3. If no cache and network fails, show nothing (image will retry)
+ * API Caching Strategy: Cache First
+ * Ideal for immutable history data.
+ * 1. Check cache.
+ * 2. If hit, return immediately.
+ * 3. If miss, fetch from network, cache it, and return.
  */
-async function handleImageRequest(request) {
-  const cache = await caches.open(IMAGE_CACHE_NAME);
-
-  // Try to get from cache first
+async function handleApiRequest(request) {
+  const cache = await caches.open('webcam-api-history-v1');
   const cachedResponse = await cache.match(request);
 
-  // Fetch from network (don't await yet)
-  const fetchPromise = fetch(request)
-    .then((response) => {
-      // Only cache successful responses
-      if (response && response.status === 200) {
-        // Clone the response because it can only be consumed once
-        cache.put(request, response.clone());
-      }
-      return response;
-    })
-    .catch((error) => {
-      console.warn('[SW] Network fetch failed for:', request.url, error);
-      return null;
-    });
-
-  // Return cached response immediately if available, otherwise wait for network
   if (cachedResponse) {
-    // Update cache in background (stale-while-revalidate)
-    fetchPromise.catch(() => {}); // Suppress unhandled rejection
     return cachedResponse;
   }
 
-  // No cache available, wait for network response
-  const networkResponse = await fetchPromise;
-  if (networkResponse) {
+  try {
+    const networkResponse = await fetch(request);
+    if (networkResponse && networkResponse.status === 200) {
+      cache.put(request, networkResponse.clone());
+    }
     return networkResponse;
+  } catch (error) {
+    console.warn('[SW] API fetch failed:', error);
+    return new Response(JSON.stringify({ error: 'Network error' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+}
+
+/**
+ * Image caching strategy: Cache First (Aggressive)
+ * Optimized for immutable S3/CloudFront images.
+ * 1. Check cache.
+ * 2. If hit, return immediately (no background fetch).
+ * 3. If miss, fetch from network, cache it, and return.
+ */
+async function handleImageRequest(request) {
+  const cache = await caches.open(IMAGE_CACHE_NAME);
+  const cachedResponse = await cache.match(request);
+
+  if (cachedResponse) {
+    return cachedResponse;
   }
 
-  // Network failed and no cache available
-  // Return a simple transparent pixel as fallback
-  return new Response(
-    '<svg width="1" height="1" xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1" fill="transparent"/></svg>',
-    {
-      headers: { 'Content-Type': 'image/svg+xml' },
-      status: 200,
+  try {
+    const networkResponse = await fetch(request);
+    // Only cache valid images
+    if (networkResponse && networkResponse.status === 200) {
+      cache.put(request, networkResponse.clone());
     }
-  );
+    return networkResponse;
+  } catch (error) {
+    console.warn('[SW] Image fetch failed:', request.url, error);
+    // Return transparent pixel as fallback
+    return new Response(
+      '<svg width="1" height="1" xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1" fill="transparent"/></svg>',
+      {
+        headers: { 'Content-Type': 'image/svg+xml' },
+        status: 200,
+      }
+    );
+  }
 }
 
 /**
