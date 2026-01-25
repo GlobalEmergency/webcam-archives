@@ -1,22 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { WebcamRepository } from '../../../../../../lib/repositories/WebcamRepository.js';
-import { ImageStorage } from '../../../../../../lib/storage/ImageStorage.js';
-import { ImageProcessor } from '../../../../../../lib/processors/ImageProcessor.js';
-import { WebcamFetcher } from '../../../../../../lib/fetchers/WebcamFetcher.js';
-import { CaptureSnapshotUseCase } from '../../../../../../lib/use-cases/CaptureSnapshotUseCase.js';
-import { getSignedS3Url } from '../../../../../../lib/s3.js';
-import { schemas } from '../../../../../../lib/middleware.js';
+import { WebcamRepository } from '../../../../../../lib/repositories/WebcamRepository';
+import { s3Service } from '../../../../../../lib/s3';
+import { imageProcessorService } from '../../../../../../lib/imageProcessor';
+import { webcamFetcher } from '../../../../../../lib/fetchers/WebcamFetcher';
+import { CaptureSnapshotUseCase } from '../../../../../../lib/use-cases/CaptureSnapshotUseCase';
+import { getSignedS3Url } from '../../../../../../lib/s3';
+import { schemas } from '../../../../../../lib/middleware';
 import { requireAdmin } from '../../../../../../lib/auth-middleware';
 
 // Dependency Injection following SOLID principles
 const webcamRepository = new WebcamRepository();
-const imageStorage = new ImageStorage();
-const imageProcessor = new ImageProcessor();
-const webcamFetcher = new WebcamFetcher();
 const captureSnapshotUseCase = new CaptureSnapshotUseCase(
   webcamRepository,
-  imageStorage,
-  imageProcessor,
+  s3Service,
+  imageProcessorService,
   webcamFetcher
 );
 

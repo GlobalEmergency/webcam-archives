@@ -1,20 +1,17 @@
+/* eslint-disable no-console */
 import { NextRequest, NextResponse } from 'next/server';
-import { WebcamRepository } from '../../../../../lib/repositories/WebcamRepository.js';
-import { ImageStorage } from '../../../../../lib/storage/ImageStorage.js';
-import { ImageProcessor } from '../../../../../lib/processors/ImageProcessor.js';
-import { WebcamFetcher } from '../../../../../lib/fetchers/WebcamFetcher.js';
-import { CaptureSnapshotUseCase } from '../../../../../lib/use-cases/CaptureSnapshotUseCase.js';
-import { ProcessAllWebcamsUseCase } from '../../../../../lib/use-cases/ProcessAllWebcamsUseCase.js';
+import { webcamRepository } from '../../../../../lib/repositories/WebcamRepository';
+import { s3Service } from '../../../../../lib/s3';
+import { imageProcessorService } from '../../../../../lib/imageProcessor';
+import { webcamFetcher } from '../../../../../lib/fetchers/WebcamFetcher';
+import { CaptureSnapshotUseCase } from '../../../../../lib/use-cases/CaptureSnapshotUseCase';
+import { ProcessAllWebcamsUseCase } from '../../../../../lib/use-cases/ProcessAllWebcamsUseCase';
 
 // Dependency Injection following SOLID principles
-const webcamRepository = new WebcamRepository();
-const imageStorage = new ImageStorage();
-const imageProcessor = new ImageProcessor();
-const webcamFetcher = new WebcamFetcher();
 const captureSnapshotUseCase = new CaptureSnapshotUseCase(
   webcamRepository,
-  imageStorage,
-  imageProcessor,
+  s3Service,
+  imageProcessorService,
   webcamFetcher
 );
 const processAllWebcamsUseCase = new ProcessAllWebcamsUseCase(
@@ -23,6 +20,7 @@ const processAllWebcamsUseCase = new ProcessAllWebcamsUseCase(
 );
 
 export async function GET(request: NextRequest) {
+  console.log('API Route Hit: /api/cron/process-webcams');
   try {
     // Verify cron authentication
     const authHeader = request.headers.get('authorization');

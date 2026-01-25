@@ -1,38 +1,42 @@
 // Prisma schema for PostgreSQL
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model Webcam {
-  id           String     @id @default(cuid())
-  name         String
-  url          String     @unique
-  refreshRate  Int        @default(900) @map("refresh_rate") // seconds
-  active       Boolean    @default(true)
-  createdAt    DateTime   @default(now()) @map("created_at")
-  snapshots    Snapshot[]
-  dashboards   DashboardWebcam[]
+  id          String            @id @default(cuid())
+  name        String
+  url         String            @unique
+  refreshRate Int               @default(900) @map("refresh_rate") // seconds
+  active      Boolean           @default(true)
+  sponsorName String?           @map("sponsor_name") // Optional sponsor/source name
+  sponsorUrl  String?           @map("sponsor_url") // Optional sponsor website URL
+  timezone    String            @default("UTC")
+  ocrEnabled  Boolean           @default(false) @map("ocr_enabled")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  snapshots   Snapshot[]
+  dashboards  DashboardWebcam[]
 
   @@map("webcams")
 }
 
 model Snapshot {
-  id              String    @id @default(cuid())
-  webcamId        String    @map("webcam_id")
-  webcam          Webcam    @relation(fields: [webcamId], references: [id], onDelete: Cascade)
-  s3Key           String    @map("s3_key")
-  s3Url           String    @map("s3_url")
+  id               String   @id @default(cuid())
+  webcamId         String   @map("webcam_id")
+  webcam           Webcam   @relation(fields: [webcamId], references: [id], onDelete: Cascade)
+  s3Key            String   @map("s3_key")
+  s3Url            String   @map("s3_url")
   detectedDatetime String?  @map("detected_datetime")
-  capturedAt      DateTime  @default(now()) @map("captured_at")
-  fileSize        Int?      @map("file_size")
-  width           Int?
-  height          Int?
-  imageHash       String?   @map("image_hash")
+  capturedAt       DateTime @default(now()) @map("captured_at")
+  fileSize         Int?     @map("file_size")
+  width            Int?
+  height           Int?
+  imageHash        String?  @map("image_hash")
 
   @@index([webcamId])
   @@index([capturedAt])

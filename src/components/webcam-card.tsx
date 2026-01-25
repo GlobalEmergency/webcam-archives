@@ -4,7 +4,12 @@ import Image from 'next/image';
 import { useState } from 'react';
 import type { WebcamWithLatestSnapshot } from '@/lib/types/webcam';
 import { useAuth } from '@/contexts/auth-context';
-import { trackWebcamCardClick, trackWebcamCapture, trackWebcamDelete } from '@/lib/analytics';
+import {
+  trackWebcamCardClick,
+  trackWebcamCapture,
+  trackWebcamDelete,
+  trackSponsorClick,
+} from '@/lib/analytics';
 
 interface WebcamCardProps {
   webcam: WebcamWithLatestSnapshot;
@@ -25,10 +30,28 @@ export function WebcamCard({
 
   const latestSnapshot = webcam.snapshots?.[0];
   const imageUrl = latestSnapshot?.s3Url || '/placeholder.png';
-  const detectedTime = latestSnapshot?.detectedDatetime || 'Not detected';
-  const capturedAt = latestSnapshot
-    ? new Date(latestSnapshot.capturedAt).toLocaleString('es-ES')
-    : '--';
+
+  // Format detected datetime to user's locale
+  const detectedTime = latestSnapshot?.detectedDatetime
+    ? new Date(latestSnapshot.detectedDatetime).toLocaleString(undefined, {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      })
+    : latestSnapshot?.capturedAt
+      ? new Date(latestSnapshot.capturedAt).toLocaleString(undefined, {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        })
+      : 'Sin datos';
+
+  // Check if webcam is active based on last snapshot time
+  const isActive = (() => {
+    if (!webcam.active) return false;
+    if (!latestSnapshot) return false;
+    const lastCaptureTime = new Date(latestSnapshot.capturedAt).getTime();
+    const oneHourAgo = Date.now() - 60 * 60 * 1000;
+    return lastCaptureTime > oneHourAgo;
+  })();
 
   const handleCapture = async () => {
     if (!isAdmin) {
@@ -119,37 +142,51 @@ export function WebcamCard({
             />
           </svg>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3">
-          <p className="text-sm text-white">📅 {detectedTime}</p>
-        </div>
       </div>
 
       <div className="p-4">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-white">{webcam.name}</h3>
-          <span className="rounded-full bg-green-500/20 px-2 py-1 text-xs text-green-400">
-            Active
+          <span
+            className={`rounded-full px-2 py-1 text-xs ${
+              isActive ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
+            }`}
+          >
+            {isActive ? 'Active' : 'Inactive'}
           </span>
         </div>
 
-        <div className="mb-4 flex items-center gap-4 text-sm text-gray-300">
-          <div className="flex items-center gap-1">
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            {Math.floor(webcam.refreshRate / 60)} min
+        <div className="mb-4 text-sm text-gray-300">📅 {detectedTime}</div>
+
+        {/* Sponsor Attribution */}
+        {(webcam.sponsorName || webcam.sponsorUrl) && (
+          <div className="mb-4 rounded-md border border-purple-500/30 bg-purple-500/10 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-purple-300">Patrocinado por:</span>
+              {webcam.sponsorUrl ? (
+                <a
+                  href={webcam.sponsorUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    trackSponsorClick({
+                      webcam_id: webcam.id,
+                      webcam_name: webcam.name,
+                      sponsor_name: webcam.sponsorName || 'Unknown',
+                      sponsor_url: webcam.sponsorUrl || '',
+                    });
+                  }}
+                  className="text-sm font-medium text-purple-200 hover:text-purple-100 hover:underline"
+                >
+                  {webcam.sponsorName || webcam.sponsorUrl}
+                </a>
+              ) : (
+                <span className="text-sm font-medium text-purple-200">{webcam.sponsorName}</span>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-            {capturedAt}
-          </div>
-        </div>
+        )}
 
         {showAdminButtons && isAdmin && (
           <div className="flex flex-col gap-2">

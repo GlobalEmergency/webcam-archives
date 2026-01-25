@@ -1,14 +1,19 @@
 import crypto from 'crypto';
+import { IWebcamRepository } from '../repositories/WebcamRepository';
+import { IStorageService } from '../s3';
+import { IImageProcessorService } from '../imageProcessor';
+import { IWebcamFetcher } from '../fetchers/WebcamFetcher';
+import { Snapshot } from '@prisma/client';
 
 export class CaptureSnapshotUseCase {
-  constructor(webcamRepository, imageStorage, imageProcessor, webcamFetcher) {
-    this.webcamRepository = webcamRepository;
-    this.imageStorage = imageStorage;
-    this.imageProcessor = imageProcessor;
-    this.webcamFetcher = webcamFetcher;
-  }
+  constructor(
+    private webcamRepository: IWebcamRepository,
+    private imageStorage: IStorageService,
+    private imageProcessor: IImageProcessorService,
+    private webcamFetcher: IWebcamFetcher
+  ) {}
 
-  async execute(webcamId) {
+  async execute(webcamId: string): Promise<Snapshot | null> {
     const webcam = await this.webcamRepository.findById(webcamId);
     if (!webcam) {
       throw new Error(`Webcam ${webcamId} not found`);
@@ -22,7 +27,7 @@ export class CaptureSnapshotUseCase {
     const imageBuffer = await this.webcamFetcher.fetchImage(webcam.url);
 
     // 2. Process - Get metadata from original
-    const originalMetadata = await this.imageProcessor.getMetadata(imageBuffer);
+    // const originalMetadata = await this.imageProcessor.getMetadata(imageBuffer); // Not utilized locally
 
     // 2.1 Calculate Hash from original (before compression)
     const imageHash = crypto.createHash('sha256').update(imageBuffer).digest('hex');

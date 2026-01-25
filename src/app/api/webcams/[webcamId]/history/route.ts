@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { WebcamRepository } from '../../../../../../lib/repositories/WebcamRepository.js';
-import { getSignedS3Url } from '../../../../../../lib/s3.js';
+import { WebcamRepository } from '../../../../../../lib/repositories/WebcamRepository';
+import { getSignedS3Url } from '../../../../../../lib/s3';
 
 const webcamRepository = new WebcamRepository();
 
@@ -11,13 +11,23 @@ export async function GET(
   try {
     const { webcamId } = await context.params;
     const searchParams = request.nextUrl.searchParams;
-    const hours = parseInt(searchParams.get('hours') || '24');
+    const hoursParam = searchParams.get('hours');
+    const snapshotId = searchParams.get('snapshotId');
     const limit = Math.min(parseInt(searchParams.get('limit') || '100'), 500);
     const offset = parseInt(searchParams.get('offset') || '0');
 
-    // Calculate date range (last N hours)
+    // Calculate date range
     const endDate = new Date();
-    const startDate = new Date(endDate.getTime() - hours * 60 * 60 * 1000);
+    let startDate: Date;
+
+    if (hoursParam) {
+      // If hours parameter is provided, use it to calculate start date
+      const hours = parseInt(hoursParam);
+      startDate = new Date(endDate.getTime() - hours * 60 * 60 * 1000);
+    } else {
+      // If no hours parameter, get all snapshots (set start date very far in the past)
+      startDate = new Date('2000-01-01');
+    }
 
     // Fetch snapshots from repository
     const { snapshots, total } = await webcamRepository.findSnapshotsInRange(
@@ -27,6 +37,21 @@ export async function GET(
       limit,
       offset
     );
+
+    // If a specific snapshot ID is provided, find its position in the total list
+    let snapshotPosition = null;
+    if (snapshotId && offset === 0) {
+      const positionData = await webcamRepository.findSnapshotPosition(
+        webcamId,
+        snapshotId,
+        startDate,
+        endDate
+      );
+
+      if (positionData) {
+        snapshotPosition = positionData.position;
+      }
+    }
 
     // Generate signed URLs for all snapshots
     const snapshotsWithSignedUrls = await Promise.all(
@@ -48,6 +73,7 @@ export async function GET(
       limit,
       offset,
       webcamId,
+      snapshotPosition, // Include the position of the requested snapshot if found
     });
   } catch (error) {
     if (process.env.NODE_ENV === 'development') {

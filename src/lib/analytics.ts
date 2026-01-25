@@ -85,6 +85,13 @@ export interface KeyboardNavigationParams {
   webcam_name: string;
 }
 
+export interface SponsorClickParams {
+  webcam_id: string;
+  webcam_name: string;
+  sponsor_name: string;
+  sponsor_url: string;
+}
+
 /**
  * Send a custom event to Google Analytics
  */
@@ -197,4 +204,11 @@ export const trackTouchGesture = (
     webcam_id: webcamId,
     webcam_name: webcamName,
   });
+};
+
+/**
+ * Track sponsor/attribution link clicks
+ */
+export const trackSponsorClick = (params: SponsorClickParams): void => {
+  trackEvent('sponsor_click', params);
 };

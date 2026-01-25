@@ -1,0 +1,286 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/auth-context';
+
+interface WebcamEditorProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: () => void;
+  webcam?: {
+    id: string;
+    name: string;
+    url: string;
+    refreshRate: number;
+    sponsorName?: string | null;
+    sponsorUrl?: string | null;
+    active: boolean;
+    timezone?: string;
+    ocrEnabled?: boolean;
+  };
+}
+
+export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorProps) {
+  const { token } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState({
+    name: webcam?.name || '',
+    url: webcam?.url || '',
+    refreshRate: webcam?.refreshRate ? webcam.refreshRate / 60 : 15, // Convert to minutes
+    sponsorName: webcam?.sponsorName || '',
+    sponsorUrl: webcam?.sponsorUrl || '',
+    active: webcam?.active ?? true,
+    timezone: webcam?.timezone || 'UTC',
+    ocrEnabled: webcam?.ocrEnabled ?? false,
+  });
+
+  // Update form data when webcam prop changes
+  useEffect(() => {
+    if (webcam) {
+      setFormData({
+        name: webcam.name,
+        url: webcam.url,
+        refreshRate: webcam.refreshRate / 60,
+        sponsorName: webcam.sponsorName || '',
+        sponsorUrl: webcam.sponsorUrl || '',
+        active: webcam.active,
+        timezone: webcam.timezone || 'UTC',
+        ocrEnabled: webcam.ocrEnabled ?? false,
+      });
+    } else {
+      setFormData({
+        name: '',
+        url: '',
+        refreshRate: 15,
+        sponsorName: '',
+        sponsorUrl: '',
+        active: true,
+        timezone: 'UTC',
+        ocrEnabled: false,
+      });
+    }
+  }, [webcam]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const payload = {
+        name: formData.name,
+        url: formData.url,
+        refreshRate: formData.refreshRate * 60, // Convert to seconds
+        sponsorName: formData.sponsorName || null,
+        sponsorUrl: formData.sponsorUrl || null,
+        active: formData.active,
+        timezone: formData.timezone,
+        ocrEnabled: formData.ocrEnabled,
+      };
+
+      const endpoint = webcam ? `/api/webcams/${webcam.id}` : '/api/webcams';
+
+      const method = webcam ? 'PATCH' : 'POST';
+
+      const response = await fetch(endpoint, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to save webcam');
+      }
+
+      // Track analytics
+      if (typeof window !== 'undefined' && (window as any).gtag) {
+        (window as any).gtag('event', webcam ? 'webcam_updated' : 'webcam_created', {
+          webcam_name: formData.name,
+        });
+      }
+
+      onSave();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-md sm:items-center">
+      <div className="w-full max-w-2xl rounded-t-2xl border border-white/30 bg-gradient-to-br from-purple-900/95 via-purple-800/95 to-indigo-900/95 p-6 shadow-2xl backdrop-blur-xl sm:rounded-2xl">
+        <h2 className="mb-6 text-2xl font-bold text-white">
+          {webcam ? 'Editar Webcam' : 'Nueva Webcam'}
+        </h2>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Name */}
+          <div>
+            <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-300">
+              Nombre <span className="text-red-400">*</span>
+            </label>
+            <input
+              id="name"
+              type="text"
+              required
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+              placeholder="Ej: Webcam Plaza Mayor"
+            />
+          </div>
+
+          {/* URL */}
+          <div>
+            <label htmlFor="url" className="mb-1 block text-sm font-medium text-gray-300">
+              URL <span className="text-red-400">*</span>
+            </label>
+            <input
+              id="url"
+              type="url"
+              required
+              value={formData.url}
+              onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+              className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+              placeholder="https://example.com/webcam.jpg"
+            />
+          </div>
+
+          {/* Refresh Rate */}
+          <div>
+            <label htmlFor="refreshRate" className="mb-1 block text-sm font-medium text-gray-300">
+              Tasa de Refresco (minutos)
+            </label>
+            <input
+              id="refreshRate"
+              type="number"
+              min="1"
+              max="1440"
+              value={formData.refreshRate}
+              onChange={(e) => setFormData({ ...formData, refreshRate: parseInt(e.target.value) })}
+              className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+            />
+          </div>
+
+          {/* Sponsor Name */}
+          <div>
+            <label htmlFor="sponsorName" className="mb-1 block text-sm font-medium text-gray-300">
+              Nombre del Sponsor (opcional)
+            </label>
+            <input
+              id="sponsorName"
+              type="text"
+              value={formData.sponsorName}
+              onChange={(e) => setFormData({ ...formData, sponsorName: e.target.value })}
+              className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+              placeholder="Ej: Ayuntamiento de Madrid"
+            />
+          </div>
+
+          {/* Sponsor URL */}
+          <div>
+            <label htmlFor="sponsorUrl" className="mb-1 block text-sm font-medium text-gray-300">
+              URL del Sponsor (opcional)
+            </label>
+            <input
+              id="sponsorUrl"
+              type="url"
+              value={formData.sponsorUrl}
+              onChange={(e) => setFormData({ ...formData, sponsorUrl: e.target.value })}
+              className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+              placeholder="https://sponsor.com"
+            />
+          </div>
+
+          {/* Timezone */}
+          <div>
+            <label htmlFor="timezone" className="mb-1 block text-sm font-medium text-gray-300">
+              Zona Horaria
+            </label>
+            <select
+              id="timezone"
+              value={formData.timezone}
+              onChange={(e) => setFormData({ ...formData, timezone: e.target.value })}
+              className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50 [&>option]:bg-gray-800"
+            >
+              <option value="UTC">UTC</option>
+              <option value="Europe/Madrid">Europe/Madrid (España)</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="Europe/Paris">Europe/Paris</option>
+              <option value="America/New_York">America/New_York</option>
+              <option value="America/Los_Angeles">America/Los_Angeles</option>
+              <option value="America/Chicago">America/Chicago</option>
+              <option value="Asia/Tokyo">Asia/Tokyo</option>
+              <option value="Australia/Sydney">Australia/Sydney</option>
+              {/* Add more as needed */}
+            </select>
+          </div>
+
+          {/* OCR Enabled Toggle */}
+          <div className="flex items-center gap-3">
+            <input
+              id="ocrEnabled"
+              type="checkbox"
+              checked={formData.ocrEnabled}
+              onChange={(e) => setFormData({ ...formData, ocrEnabled: e.target.checked })}
+              className="h-5 w-5 rounded border border-white/30 bg-white/10 text-purple-600 focus:ring-2 focus:ring-purple-500/50"
+            />
+            <label htmlFor="ocrEnabled" className="text-sm font-medium text-gray-300">
+              Habilitar detección de fecha por OCR
+            </label>
+          </div>
+
+          {/* Active Toggle */}
+          <div className="flex items-center gap-3">
+            <input
+              id="active"
+              type="checkbox"
+              checked={formData.active}
+              onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
+              className="h-5 w-5 rounded border border-white/30 bg-white/10 text-purple-600 focus:ring-2 focus:ring-purple-500/50"
+            />
+            <label htmlFor="active" className="text-sm font-medium text-gray-300">
+              Webcam activa
+            </label>
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+              {error}
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isLoading}
+              className="flex-1 rounded-lg border border-white/30 bg-white/10 px-4 py-3 font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex-1 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-3 font-medium text-white shadow-lg transition-all hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
+            >
+              {isLoading ? 'Guardando...' : 'Guardar'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

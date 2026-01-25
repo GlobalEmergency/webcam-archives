@@ -5,6 +5,10 @@ export interface Webcam {
   url: string;
   refreshRate: number;
   active: boolean;
+  sponsorName?: string | null;
+  sponsorUrl?: string | null;
+  timezone?: string;
+  ocrEnabled?: boolean;
   createdAt: Date | string;
   snapshots?: Snapshot[];
 }

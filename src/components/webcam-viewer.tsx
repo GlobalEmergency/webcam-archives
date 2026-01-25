@@ -5,6 +5,7 @@ import Image from 'next/image';
 import type { Snapshot, WebcamWithLatestSnapshot } from '@/lib/types/webcam';
 import { useAdjacentImagePreload } from '@/hooks/useImagePreload';
 import { ImagePreload } from './image-preload';
+import { useAuth } from '@/contexts/auth-context';
 import {
   trackWebcamView,
   trackSnapshotNavigate,
@@ -13,6 +14,7 @@ import {
   trackPanInteraction,
   trackKeyboardNavigation,
   trackTouchGesture,
+  trackSponsorClick,
 } from '@/lib/analytics';
 
 interface WebcamViewerProps {
@@ -20,9 +22,17 @@ interface WebcamViewerProps {
   onClose: () => void;
   initialWebcam: WebcamWithLatestSnapshot;
   allWebcams: WebcamWithLatestSnapshot[];
+  initialSnapshotId?: string | null;
 }
 
-export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: WebcamViewerProps) {
+export function WebcamViewer({
+  isOpen,
+  onClose,
+  initialWebcam,
+  allWebcams,
+  initialSnapshotId,
+}: WebcamViewerProps) {
+  const { user } = useAuth();
   const [currentWebcam, setCurrentWebcam] = useState(initialWebcam);
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [currentSnapshotIndex, setCurrentSnapshotIndex] = useState(0);
@@ -32,12 +42,20 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [targetTimestamp, setTargetTimestamp] = useState<Date | null>(null);
+  const [targetSnapshotId, setTargetSnapshotId] = useState<string | null>(
+    initialSnapshotId || null
+  );
+  const [totalAvailableSnapshots, setTotalAvailableSnapshots] = useState(0);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMoreSnapshots, setHasMoreSnapshots] = useState(false);
 
   const imageRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
   const touchStartX = useRef(0);
   const initialDistance = useRef(0);
   const lastZoom = useRef(1);
+  const hasInitializedSnapshot = useRef(false);
+  const hasLoadedInitialSnapshots = useRef<string | boolean>(false);
 
   // Preload adjacent images (3 before and 3 after current) for smooth navigation
   const snapshotUrls = snapshots.map((s) => s.s3Url);
@@ -78,22 +96,105 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
     return closestIndex;
   }, []);
 
-  // Fetch snapshots for current webcam
+  // Fetch snapshots for current webcam with pagination
   const fetchSnapshots = useCallback(
-    async (webcamId: string, targetDate?: Date | null) => {
+    async (webcamId: string, targetDate?: Date | null, page = 0, snapshotId?: string | null) => {
       setLoading(true);
       try {
-        const response = await fetch(`/api/webcams/${webcamId}/history?hours=24&limit=100`);
+        // Check if user is registered/premium - for now, registered users get unlimited access
+        // const isRegistered = !!user;
+        const limit = 100;
+        const offset = page * limit;
+
+        // For free users, limit to most recent 100 snapshots
+        // For registered users, allow pagination through all history
+        const queryParams = new URLSearchParams({
+          limit: limit.toString(),
+          offset: offset.toString(),
+        });
+
+        // If we're looking for a specific snapshot on initial load, add it to the query
+        if (snapshotId && page === 0) {
+          queryParams.set('snapshotId', snapshotId);
+        }
+
+        const response = await fetch(`/api/webcams/${webcamId}/history?${queryParams}`);
         if (response.ok) {
           const data = await response.json();
           const newSnapshots = data.data || [];
-          setSnapshots(newSnapshots);
+          const total = data.total || newSnapshots.length;
+          const snapshotPosition = data.snapshotPosition; // Position of requested snapshot in total list
 
-          // If we have a target date, find the closest snapshot
+          setTotalAvailableSnapshots(total);
+          setHasMoreSnapshots(offset + newSnapshots.length < total);
+
+          if (page === 0) {
+            setSnapshots(newSnapshots);
+          } else {
+            // Append to existing snapshots for pagination
+            setSnapshots((prev) => [...prev, ...newSnapshots]);
+          }
+
+          // Priority 1: If we have a specific snapshot ID with position info
+          if (snapshotId && snapshotPosition !== null && snapshotPosition !== undefined) {
+            // Check if snapshot is in current loaded range
+            const targetIndex = newSnapshots.findIndex((s: Snapshot) => s.id === snapshotId);
+
+            if (targetIndex !== -1) {
+              // Snapshot found in current page
+              setCurrentSnapshotIndex(targetIndex);
+              setTargetSnapshotId(null); // Clear after found
+              return;
+            } else if (snapshotPosition >= limit) {
+              // Snapshot is beyond first page - load more pages
+              // Note: We load regardless of user status to show the shared snapshot
+              const pagesNeeded = Math.ceil((snapshotPosition + 1) / limit);
+
+              // Load all pages up to the one containing the snapshot
+              const pagesToLoad = [];
+              for (let p = 1; p < pagesNeeded; p++) {
+                pagesToLoad.push(
+                  fetch(`/api/webcams/${webcamId}/history?limit=${limit}&offset=${p * limit}`)
+                    .then((r) => r.json())
+                    .then((d) => d.data || [])
+                );
+              }
+
+              const additionalPages = await Promise.all(pagesToLoad);
+              const allSnapshots = [newSnapshots, ...additionalPages].flat();
+
+              setSnapshots(allSnapshots);
+              setCurrentPage(pagesNeeded - 1);
+
+              // Update hasMoreSnapshots based on total
+              setHasMoreSnapshots(allSnapshots.length < total);
+
+              // Find snapshot in combined list
+              const finalIndex = allSnapshots.findIndex((s: Snapshot) => s.id === snapshotId);
+              if (finalIndex !== -1) {
+                setCurrentSnapshotIndex(finalIndex);
+              }
+
+              setTargetSnapshotId(null);
+              return;
+            }
+          }
+
+          // Fallback: Try to find snapshot in current page
+          if (snapshotId && newSnapshots.length > 0) {
+            const targetIndex = newSnapshots.findIndex((s: Snapshot) => s.id === snapshotId);
+            if (targetIndex !== -1) {
+              setCurrentSnapshotIndex(targetIndex);
+              setTargetSnapshotId(null);
+              return;
+            }
+          }
+
+          // Priority 2: If we have a target date, find the closest snapshot
           if (targetDate && newSnapshots.length > 0) {
             const closestIndex = findClosestSnapshotIndex(newSnapshots, targetDate);
             setCurrentSnapshotIndex(closestIndex);
-          } else {
+          } else if (page === 0 && !snapshotId) {
             setCurrentSnapshotIndex(0);
           }
         }
@@ -104,19 +205,60 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
         setLoading(false);
       }
     },
-    [findClosestSnapshotIndex]
+    [findClosestSnapshotIndex, user]
   );
 
   // Load snapshots when webcam changes
   useEffect(() => {
     if (isOpen && currentWebcam) {
-      fetchSnapshots(currentWebcam.id, targetTimestamp);
-      setZoom(1);
-      setPosition({ x: 0, y: 0 });
-      // Clear target timestamp after using it
-      setTargetTimestamp(null);
+      // Only load if we haven't loaded for this webcam yet, or if the webcam changed
+      const webcamKey = `${currentWebcam.id}-${targetSnapshotId || ''}`;
+      if (!hasLoadedInitialSnapshots.current || hasLoadedInitialSnapshots.current !== webcamKey) {
+        hasLoadedInitialSnapshots.current = webcamKey;
+        setCurrentPage(0);
+        fetchSnapshots(currentWebcam.id, targetTimestamp, 0, targetSnapshotId);
+        setZoom(1);
+        setPosition({ x: 0, y: 0 });
+        // Clear target timestamp after using it
+        setTargetTimestamp(null);
+      }
     }
-  }, [isOpen, currentWebcam, fetchSnapshots, targetTimestamp]);
+  }, [isOpen, currentWebcam, fetchSnapshots, targetTimestamp, targetSnapshotId]);
+
+  // Load more snapshots when user reaches near the end
+  const loadMoreSnapshots = useCallback(() => {
+    if (!loading && hasMoreSnapshots && user) {
+      const nextPage = currentPage + 1;
+      setCurrentPage(nextPage);
+      fetchSnapshots(currentWebcam.id, null, nextPage);
+    }
+  }, [loading, hasMoreSnapshots, currentPage, fetchSnapshots, currentWebcam.id, user]);
+
+  // Update URL when webcam or snapshot changes
+  useEffect(() => {
+    if (!isOpen || !currentWebcam) return;
+
+    // Don't update URL during initial snapshot load from URL parameter
+    if (initialSnapshotId && !hasInitializedSnapshot.current) {
+      // Check if we've found and positioned the initial snapshot
+      if (snapshots.length > 0 && snapshots[currentSnapshotIndex]?.id === initialSnapshotId) {
+        hasInitializedSnapshot.current = true;
+      }
+      // Skip URL update until initialization is complete
+      return;
+    }
+
+    const currentSnapshot = snapshots[currentSnapshotIndex];
+    if (currentSnapshot) {
+      const newUrl = `/webcam/${currentWebcam.id}?snapshot=${currentSnapshot.id}`;
+      // Update URL without reloading the page
+      window.history.replaceState(null, '', newUrl);
+    } else {
+      // If no snapshot yet, just update to webcam URL
+      const newUrl = `/webcam/${currentWebcam.id}`;
+      window.history.replaceState(null, '', newUrl);
+    }
+  }, [isOpen, currentWebcam, snapshots, currentSnapshotIndex, initialSnapshotId]);
 
   // Track webcam view when opened or changed
   useEffect(() => {
@@ -362,6 +504,12 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
             total_snapshots: snapshots.length,
           });
         }
+
+        // Auto-load more snapshots when approaching the end (10 snapshots before end)
+        if (newIndex >= snapshots.length - 10 && hasMoreSnapshots && !loading) {
+          loadMoreSnapshots();
+        }
+
         return newIndex;
       }
       return prev;
@@ -417,14 +565,42 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
     });
   };
 
+  const shareSnapshot = async () => {
+    if (!currentSnapshot) return;
+
+    const shareUrl = `${window.location.origin}/webcam/${currentWebcam.id}?snapshot=${currentSnapshot.id}`;
+    const shareText = `${currentWebcam.name} - ${
+      currentSnapshot.detectedDatetime
+        ? new Date(currentSnapshot.detectedDatetime).toLocaleString('es-ES')
+        : new Date(currentSnapshot.capturedAt).toLocaleString('es-ES')
+    }`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: shareText,
+          text: `Mira esta imagen de ${currentWebcam.name}`,
+          url: shareUrl,
+        });
+      } catch {
+        // User cancelled or share failed, fallback to copy
+        copyToClipboard(shareUrl);
+      }
+    } else {
+      copyToClipboard(shareUrl);
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      alert('Enlace copiado al portapapeles');
+    });
+  };
+
   if (!isOpen) return null;
 
   const currentSnapshot = snapshots[currentSnapshotIndex] || currentWebcam.snapshots?.[0];
   const imageUrl = currentSnapshot?.s3Url || '/placeholder.png';
-  const detectedTime = currentSnapshot?.detectedDatetime || 'Not detected';
-  const capturedAt = currentSnapshot
-    ? new Date(currentSnapshot.capturedAt).toLocaleString('es-ES')
-    : '--';
 
   const currentWebcamIndex = allWebcams.findIndex((w) => w.id === currentWebcam.id);
 
@@ -443,6 +619,29 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Share Button */}
+          <button
+            onClick={shareSnapshot}
+            className="rounded-md bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+            title="Compartir fotograma"
+            aria-label="Share snapshot"
+          >
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+              />
+            </svg>
+          </button>
+
+          {/* Zoom Controls */}
           <div className="flex items-center gap-2 rounded-md bg-white/10 px-3 py-1">
             <button
               onClick={() =>
@@ -491,6 +690,7 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
             )}
           </div>
 
+          {/* Close Button */}
           <button
             onClick={onClose}
             className="rounded-md bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
@@ -517,7 +717,7 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
         ) : (
           <div
             ref={imageRef}
-            className="flex h-full items-center justify-center"
+            className="flex h-full w-full items-center justify-center p-4"
             onWheel={handleWheel}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
@@ -532,8 +732,10 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
               style={{
                 transform: `scale(${zoom}) translate(${position.x / zoom}px, ${position.y / zoom}px)`,
                 transition: isDragging ? 'none' : 'transform 0.2s ease-out',
+                maxHeight: '100%',
+                maxWidth: '100%',
               }}
-              className="relative h-[80vh] w-full"
+              className="relative flex h-full w-full items-center justify-center"
             >
               <Image
                 src={imageUrl}
@@ -592,18 +794,52 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
           </button>
         )}
 
-        {/* Info overlay */}
-        <div className="absolute bottom-20 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-          <div className="mx-auto max-w-4xl">
-            <p className="text-sm text-white">📅 Detectado: {detectedTime}</p>
-            <p className="text-xs text-gray-300">Capturado: {capturedAt}</p>
-            {snapshots.length > 0 && (
-              <p className="text-xs text-gray-400">
-                Imagen {currentSnapshotIndex + 1} de {snapshots.length} (últimas 24h)
-              </p>
-            )}
-          </div>
+        {/* Info overlay - Subtle corner badge */}
+        <div className="absolute right-4 top-4 rounded-lg bg-black/60 px-3 py-2 backdrop-blur-sm">
+          <p className="text-sm font-medium text-white">
+            {currentSnapshot?.detectedDatetime
+              ? new Date(currentSnapshot.detectedDatetime).toLocaleString('es-ES', {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                })
+              : new Date(currentSnapshot?.capturedAt || '').toLocaleString('es-ES', {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                })}
+          </p>
         </div>
+
+        {/* Sponsor Attribution Overlay */}
+        {(currentWebcam.sponsorName || currentWebcam.sponsorUrl) && (
+          <div className="absolute bottom-4 left-4 rounded-lg border border-purple-500/50 bg-black/70 px-4 py-2 backdrop-blur-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-purple-300">Patrocinado por:</span>
+              {currentWebcam.sponsorUrl ? (
+                <a
+                  href={currentWebcam.sponsorUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    trackSponsorClick({
+                      webcam_id: currentWebcam.id,
+                      webcam_name: currentWebcam.name,
+                      sponsor_name: currentWebcam.sponsorName || 'Unknown',
+                      sponsor_url: currentWebcam.sponsorUrl || '',
+                    });
+                  }}
+                  className="text-sm font-semibold text-purple-200 hover:text-purple-100 hover:underline"
+                >
+                  {currentWebcam.sponsorName || currentWebcam.sponsorUrl}
+                </a>
+              ) : (
+                <span className="text-sm font-semibold text-purple-200">
+                  {currentWebcam.sponsorName}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Timeline */}
@@ -618,9 +854,21 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
               >
                 ← Anterior
               </button>
-              <span className="text-sm text-white">
-                {currentSnapshotIndex + 1} / {snapshots.length}
-              </span>
+              <div className="text-center">
+                <span className="text-sm text-white">
+                  {currentSnapshotIndex + 1} / {snapshots.length}
+                </span>
+                {totalAvailableSnapshots > snapshots.length && (
+                  <p className="text-xs text-gray-400">
+                    {user
+                      ? `(${totalAvailableSnapshots} total disponibles)`
+                      : '(Regístrate para ver más)'}
+                  </p>
+                )}
+                {!user && totalAvailableSnapshots > 100 && (
+                  <p className="text-xs text-yellow-400">Mostrando últimas 100 imágenes</p>
+                )}
+              </div>
               <button
                 onClick={handleNextSnapshot}
                 disabled={currentSnapshotIndex === snapshots.length - 1}
@@ -651,6 +899,11 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
                   });
                 }
                 setCurrentSnapshotIndex(newIndex);
+
+                // Auto-load more snapshots when slider approaches the end
+                if (newIndex >= snapshots.length - 10 && hasMoreSnapshots && !loading) {
+                  loadMoreSnapshots();
+                }
               }}
               className="w-full cursor-pointer"
               style={{
@@ -667,6 +920,12 @@ export function WebcamViewer({ isOpen, onClose, initialWebcam, allWebcams }: Web
                   new Date(snapshots[snapshots.length - 1].capturedAt).toLocaleString('es-ES')}
               </span>
             </div>
+
+            {loading && hasMoreSnapshots && (
+              <div className="mt-2 text-center text-xs text-purple-400">
+                Cargando más imágenes...
+              </div>
+            )}
           </div>
         </div>
       )}

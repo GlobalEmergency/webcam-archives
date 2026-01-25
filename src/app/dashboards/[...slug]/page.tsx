@@ -19,6 +19,8 @@ interface DashboardWebcam {
     url: string;
     refreshRate: number;
     active: boolean;
+    sponsorName?: string | null;
+    sponsorUrl?: string | null;
     createdAt: string;
     snapshots: Array<{
       id: string;

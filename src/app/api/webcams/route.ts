@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '../../../../lib/prisma.js';
-import { getSignedS3Url } from '../../../../lib/s3.js';
-import { schemas } from '../../../../lib/middleware.js';
+import { prisma } from '@/lib/prisma';
+import { getSignedS3Url } from '../../../../lib/s3';
+import { schemas } from '../../../../lib/middleware';
 import { requireAdmin } from '../../../../lib/auth-middleware';
+import { Webcam, Snapshot } from '@prisma/client';
 
 export async function GET() {
   try {
@@ -17,8 +18,7 @@ export async function GET() {
     });
 
     const webcamsWithSignedUrls = await Promise.all(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      webcams.map(async (webcam: any) => {
+      webcams.map(async (webcam: Webcam & { snapshots: Snapshot[] }) => {
         if (webcam.snapshots && webcam.snapshots.length > 0) {
           const snapshot = webcam.snapshots[0];
           const keyToSign = snapshot.s3Key || snapshot.s3Url;
@@ -70,7 +70,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, url, refreshRate } = validation.data;
+    const { name, url, refreshRate, sponsorName, sponsorUrl, timezone, ocrEnabled } =
+      validation.data;
 
     const webcam = await prisma.webcam.upsert({
       where: { url },
@@ -78,12 +79,22 @@ export async function POST(request: NextRequest) {
         name,
         refreshRate: refreshRate || 900,
         active: true,
-      },
+        sponsorName: sponsorName || null,
+        sponsorUrl: sponsorUrl || null,
+        timezone: timezone || 'UTC',
+        ocrEnabled: ocrEnabled || false,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any,
       create: {
         name,
         url,
         refreshRate: refreshRate || 900,
-      },
+        sponsorName: sponsorName || null,
+        sponsorUrl: sponsorUrl || null,
+        timezone: timezone || 'UTC',
+        ocrEnabled: ocrEnabled || false,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any,
     });
 
     return NextResponse.json(webcam, { status: 201 });

@@ -34,6 +34,25 @@ export function WebcamGrid() {
     return () => clearInterval(interval);
   }, []);
 
+  // Sort webcams: active first, then inactive
+  const sortedWebcams = useMemo(() => {
+    const isWebcamActive = (webcam: WebcamWithLatestSnapshot): boolean => {
+      if (!webcam.active) return false;
+      const lastSnapshot = webcam.snapshots?.[0];
+      if (!lastSnapshot) return false;
+      const lastCaptureTime = new Date(lastSnapshot.capturedAt).getTime();
+      const oneHourAgo = Date.now() - 60 * 60 * 1000;
+      return lastCaptureTime > oneHourAgo;
+    };
+
+    return [...webcams].sort((a, b) => {
+      const aActive = isWebcamActive(a);
+      const bActive = isWebcamActive(b);
+      if (aActive === bActive) return 0;
+      return aActive ? -1 : 1;
+    });
+  }, [webcams]);
+
   // Preload all webcam thumbnails after 1 second delay (after critical content loads)
   const thumbnailUrls = useMemo(
     () => webcams.map((w) => w.snapshots?.[0]?.s3Url).filter(Boolean) as string[],
@@ -93,12 +112,13 @@ export function WebcamGrid() {
   return (
     <>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {webcams.map((webcam) => (
+        {sortedWebcams.map((webcam) => (
           <WebcamCard
             key={webcam.id}
             webcam={webcam}
             onUpdate={loadWebcams}
             onImageClick={() => handleOpenViewer(webcam)}
+            showAdminButtons={false}
           />
         ))}
       </div>
