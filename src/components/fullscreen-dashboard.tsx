@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { X, RefreshCw, Play, Pause, SkipBack, SkipForward, Loader2, FastForward, Rewind } from 'lucide-react';
+import { X, RefreshCw, Play, Pause, SkipBack, SkipForward, Loader2, FastForward, Rewind, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface FullscreenDashboardProps {
     webcams: Array<{
@@ -108,7 +108,7 @@ export function FullscreenDashboard({ webcams, onClose }: FullscreenDashboardPro
             try {
                 const webcamIds = webcams.map(w => w.webcam.id).join(',');
                 // Strip milliseconds for better caching (1s resolution)
-                const cleanTimestamp = targetTime.toISOString().split('.')[0] + 'Z';
+                const cleanTimestamp = targetTime.toISOString().split('.')[0] + '.000Z';
                 const queryParams = new URLSearchParams({
                     webcamIds,
                     timestamp: cleanTimestamp
@@ -167,7 +167,31 @@ export function FullscreenDashboard({ webcams, onClose }: FullscreenDashboardPro
     const handleJumpTime = (minutes: number) => {
         setIsLive(false);
         setIsPlaying(false); // Pause if jumping manually
-        const newTime = new Date(targetTime.getTime() + minutes * 60000);
+
+        const intervalMs = Math.abs(minutes) * 60 * 1000;
+        const currentMs = targetTime.getTime();
+        const remainder = currentMs % intervalMs;
+
+        let newTimeMs: number;
+
+        if (minutes < 0) {
+            // Backward: Align to previous grid point or subtract interval if already aligned
+            if (remainder === 0) {
+                newTimeMs = currentMs - intervalMs;
+            } else {
+                newTimeMs = currentMs - remainder;
+            }
+        } else {
+            // Forward: Align to next grid point or add interval if already aligned
+            if (remainder === 0) {
+                newTimeMs = currentMs + intervalMs;
+            } else {
+                newTimeMs = currentMs + (intervalMs - remainder);
+            }
+        }
+
+        const newTime = new Date(newTimeMs);
+
         // Don't go to future
         if (newTime > new Date()) {
             handleGoLive();
@@ -391,6 +415,14 @@ export function FullscreenDashboard({ webcams, onClose }: FullscreenDashboardPro
                             </button>
 
                             <button
+                                onClick={() => handleJumpTime(-1)}
+                                className="p-2 rounded-full hover:bg-white/10 text-white/80 transition-colors"
+                                title="-1 minuto"
+                            >
+                                <ChevronLeft className="w-5 h-5" />
+                            </button>
+
+                            <button
                                 onClick={() => {
                                     if (isLive) {
                                         setIsLive(false);
@@ -416,6 +448,15 @@ export function FullscreenDashboard({ webcams, onClose }: FullscreenDashboardPro
                                 disabled={isLive}
                             >
                                 {isPlaying ? <Pause className="fill-current w-4 h-4" /> : <Play className="fill-current w-4 h-4 ml-0.5" />}
+                            </button>
+
+                            <button
+                                onClick={() => handleJumpTime(1)}
+                                className="p-2 rounded-full hover:bg-white/10 text-white/80 transition-colors"
+                                title="+1 minuto"
+                                disabled={isLive}
+                            >
+                                <ChevronRight className="w-5 h-5" />
                             </button>
 
                             <button
