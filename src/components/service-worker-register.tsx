@@ -14,21 +14,43 @@ export function ServiceWorkerRegister() {
         .register('/sw.js', { scope: '/' })
         .then((registration) => {
           // Check for updates every 5 minutes
-          setInterval(
+          const intervalId = setInterval(
             () => {
-              registration.update();
+              try {
+                // Check if the registration is still valid before updating
+                if (registration && registration.update) {
+                  registration.update().catch((err) => {
+                    // Ignore InvalidStateError which can happen during reloading/dev
+                    if (err.name !== 'InvalidStateError') {
+                      console.warn('⚠️ Service Worker update error:', err);
+                    }
+                  });
+                }
+              } catch (err) {
+                // Prevent crash if registration object is invalid
+                console.warn('⚠️ Error checking for SW update:', err);
+              }
             },
             5 * 60 * 1000
           );
+
+          // Cleanup interval on unmount
+          return () => clearInterval(intervalId);
         })
         .catch((error) => {
           console.warn('❌ Service Worker registration failed:', error);
         });
 
       // Listen for Service Worker updates
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        // Service worker has been updated
-      });
+      const handleControllerChange = () => {
+        console.log('🔄 Service Worker updated');
+      };
+
+      navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+
+      return () => {
+        navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      };
     }
   }, []);
 
