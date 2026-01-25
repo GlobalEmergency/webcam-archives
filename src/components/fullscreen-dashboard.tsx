@@ -211,6 +211,7 @@ export function FullscreenDashboard({ webcams, onClose }: FullscreenDashboardPro
         } else {
             const now = new Date();
             const newTime = new Date(now.getTime() + minutesFromNow * 60000);
+            newTime.setSeconds(0, 0);
             setTargetTime(newTime);
         }
     };
