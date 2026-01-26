@@ -10,18 +10,31 @@ datasource db {
 
 model Webcam {
   id          String            @id @default(cuid())
+  externalId  String?           @map("external_id") // External identifier (e.g., camera number from source)
   name        String
   url         String            @unique
   refreshRate Int               @default(900) @map("refresh_rate") // seconds
   active      Boolean           @default(true)
   sponsorName String?           @map("sponsor_name") // Optional sponsor/source name
   sponsorUrl  String?           @map("sponsor_url") // Optional sponsor website URL
+  owner       String?           // Owner/operator of the camera
+  ownerUrl    String?           @map("owner_url") // Owner's website URL
   timezone    String            @default("UTC")
   ocrEnabled  Boolean           @default(false) @map("ocr_enabled")
+  latitude    Float?            // GPS latitude coordinate
+  longitude   Float?            // GPS longitude coordinate
   createdAt   DateTime          @default(now()) @map("created_at")
   snapshots   Snapshot[]
   dashboards  DashboardWebcam[]
 
+  // Index for filtering active webcams (most common query pattern)
+  @@index([active, createdAt(sort: Desc)], name: "idx_webcams_active_created")
+  // Index for external ID lookups (bulk imports, external integrations)
+  @@index([externalId], name: "idx_webcams_external_id")
+  // Index for owner filtering
+  @@index([owner], name: "idx_webcams_owner")
+  // Index for geographic queries (bounding box searches)
+  @@index([latitude, longitude], name: "idx_webcams_geo")
   @@map("webcams")
 }
 
@@ -38,8 +51,13 @@ model Snapshot {
   height           Int?
   imageHash        String?  @map("image_hash")
 
-  @@index([webcamId])
-  @@index([capturedAt])
+  // Compound index for fetching snapshots by webcam ordered by date (most critical query)
+  // Replaces separate indexes for better performance on history queries
+  @@index([webcamId, capturedAt(sort: Desc)], name: "idx_snapshots_webcam_captured")
+  // Index for deduplication checks (finding duplicate images)
+  @@index([imageHash], name: "idx_snapshots_image_hash")
+  // Index for time-range queries across all webcams (cleanup, analytics)
+  @@index([capturedAt(sort: Desc)], name: "idx_snapshots_captured_desc")
   @@map("snapshots")
 }
 

@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { WebcamList } from '@/components/admin/webcam-list';
 import { WebcamEditor } from '@/components/admin/webcam-editor';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+
+const PAGE_SIZE = 50;
 
 interface Webcam {
   id: string;
@@ -25,13 +27,23 @@ interface Webcam {
   }>;
 }
 
+interface PaginationInfo {
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
 export default function AdminWebcamsPage() {
   const { isAdmin, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const [webcams, setWebcams] = useState<Webcam[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingWebcam, setEditingWebcam] = useState<Webcam | undefined>(undefined);
+  const [pagination, setPagination] = useState<PaginationInfo | null>(null);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
 
   useEffect(() => {
     if (!authLoading && !isAdmin) {
@@ -39,26 +51,46 @@ export default function AdminWebcamsPage() {
     }
   }, [isAdmin, authLoading, router]);
 
-  const fetchWebcams = async () => {
-    setIsLoading(true);
+  const fetchWebcams = useCallback(async (offset = 0, append = false) => {
+    if (offset === 0) {
+      setIsLoading(true);
+    } else {
+      setIsLoadingMore(true);
+    }
+
     try {
-      const response = await fetch('/api/webcams');
+      const activeParam = activeFilter === 'all' ? 'all' : activeFilter;
+      const response = await fetch(
+        `/api/webcams?limit=${PAGE_SIZE}&offset=${offset}&active=${activeParam}`
+      );
       if (response.ok) {
-        const data = await response.json();
-        setWebcams(data);
+        const result = await response.json();
+        if (append) {
+          setWebcams((prev) => [...prev, ...result.data]);
+        } else {
+          setWebcams(result.data);
+        }
+        setPagination(result.pagination);
       }
     } catch (error) {
       console.error('Failed to fetch webcams:', error);
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
     }
-  };
+  }, [activeFilter]);
+
+  const loadMore = useCallback(() => {
+    if (pagination && pagination.hasMore && !isLoadingMore) {
+      fetchWebcams(pagination.offset + pagination.limit, true);
+    }
+  }, [pagination, isLoadingMore, fetchWebcams]);
 
   useEffect(() => {
     if (isAdmin) {
-      fetchWebcams();
+      fetchWebcams(0, false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, fetchWebcams]);
 
   const handleEdit = (webcam: Webcam) => {
     setEditingWebcam(webcam);
@@ -71,7 +103,11 @@ export default function AdminWebcamsPage() {
   };
 
   const handleSave = () => {
-    fetchWebcams();
+    fetchWebcams(0, false);
+  };
+
+  const handleFilterChange = (filter: 'all' | 'true' | 'false') => {
+    setActiveFilter(filter);
   };
 
   if (authLoading || (!isAdmin && isLoading)) {
@@ -123,41 +159,53 @@ export default function AdminWebcamsPage() {
       <main className="container mx-auto px-4 py-8">
         {/* Stats */}
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
+          <button
+            onClick={() => handleFilterChange('all')}
+            className={`rounded-lg border p-6 text-left transition-colors ${
+              activeFilter === 'all'
+                ? 'border-purple-500 bg-purple-500/10'
+                : 'border-white/10 bg-white/5 hover:bg-white/10'
+            } backdrop-blur-sm`}
+          >
             <p className="text-sm text-gray-400">Total Webcams</p>
-            <p className="text-2xl font-bold text-white">{webcams.length}</p>
-          </div>
-          <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
+            <p className="text-2xl font-bold text-white">
+              {pagination?.total.toLocaleString() || webcams.length}
+            </p>
+          </button>
+          <button
+            onClick={() => handleFilterChange('true')}
+            className={`rounded-lg border p-6 text-left transition-colors ${
+              activeFilter === 'true'
+                ? 'border-green-500 bg-green-500/10'
+                : 'border-white/10 bg-white/5 hover:bg-white/10'
+            } backdrop-blur-sm`}
+          >
             <p className="text-sm text-gray-400">Activas</p>
             <p className="text-2xl font-bold text-green-400">
-              {
-                webcams.filter((w) => {
-                  if (!w.active) return false;
-                  const lastSnapshot = w.snapshots?.[0];
-                  if (!lastSnapshot) return false;
-                  const lastCaptureTime = new Date(lastSnapshot.capturedAt).getTime();
-                  const oneHourAgo = Date.now() - 60 * 60 * 1000;
-                  return lastCaptureTime > oneHourAgo;
-                }).length
-              }
+              {activeFilter === 'true' ? pagination?.total.toLocaleString() : '-'}
             </p>
-          </div>
-          <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
+          </button>
+          <button
+            onClick={() => handleFilterChange('false')}
+            className={`rounded-lg border p-6 text-left transition-colors ${
+              activeFilter === 'false'
+                ? 'border-gray-500 bg-gray-500/10'
+                : 'border-white/10 bg-white/5 hover:bg-white/10'
+            } backdrop-blur-sm`}
+          >
             <p className="text-sm text-gray-400">Inactivas</p>
             <p className="text-2xl font-bold text-gray-400">
-              {
-                webcams.filter((w) => {
-                  if (!w.active) return true;
-                  const lastSnapshot = w.snapshots?.[0];
-                  if (!lastSnapshot) return true;
-                  const lastCaptureTime = new Date(lastSnapshot.capturedAt).getTime();
-                  const oneHourAgo = Date.now() - 60 * 60 * 1000;
-                  return lastCaptureTime <= oneHourAgo;
-                }).length
-              }
+              {activeFilter === 'false' ? pagination?.total.toLocaleString() : '-'}
             </p>
-          </div>
+          </button>
         </div>
+
+        {/* Pagination info */}
+        {pagination && !isLoading && (
+          <div className="mb-4 text-sm text-gray-400">
+            Mostrando {webcams.length.toLocaleString()} de {pagination.total.toLocaleString()} webcams
+          </div>
+        )}
 
         {/* Webcam List */}
         {isLoading ? (
@@ -165,7 +213,50 @@ export default function AdminWebcamsPage() {
             <div className="h-12 w-12 animate-spin rounded-full border-4 border-purple-600 border-t-transparent"></div>
           </div>
         ) : (
-          <WebcamList webcams={webcams} onEdit={handleEdit} onRefresh={fetchWebcams} />
+          <>
+            <WebcamList webcams={webcams} onEdit={handleEdit} onRefresh={() => fetchWebcams(0, false)} />
+
+            {/* Load More Button */}
+            {pagination?.hasMore && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className="flex items-center gap-2 rounded-lg bg-purple-600/20 px-6 py-3 font-medium text-purple-400 transition-colors hover:bg-purple-600/30 disabled:opacity-50"
+                >
+                  {isLoadingMore ? (
+                    <>
+                      <svg
+                        className="h-5 w-5 animate-spin"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                      Cargando...
+                    </>
+                  ) : (
+                    <>
+                      Cargar más ({(pagination.total - webcams.length).toLocaleString()} restantes)
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {/* Editor Modal */}

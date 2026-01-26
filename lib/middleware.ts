@@ -23,24 +23,34 @@ export const writeLimiter = rateLimit({
 // Validation schemas
 export const schemas = {
   addWebcam: z.object({
+    externalId: z.string().max(255).optional().nullable(),
     name: z.string().min(1).max(255),
     url: z.string().url().max(2048),
     refreshRate: z.number().int().min(60).max(86400).optional(),
-    sponsorName: z.string().max(255).optional(),
-    sponsorUrl: z.string().url().max(2048).optional(),
+    sponsorName: z.string().max(255).optional().nullable(),
+    sponsorUrl: z.string().url().max(2048).optional().nullable(),
+    owner: z.string().max(255).optional().nullable(),
+    ownerUrl: z.string().url().max(2048).optional().nullable(),
     timezone: z.string().min(1).max(100).optional(),
     ocrEnabled: z.boolean().optional(),
+    latitude: z.number().min(-90).max(90).optional().nullable(),
+    longitude: z.number().min(-180).max(180).optional().nullable(),
   }),
 
   updateWebcam: z.object({
+    externalId: z.string().max(255).optional().nullable(),
     name: z.string().min(1).max(255).optional(),
     url: z.string().url().max(2048).optional(),
     refreshRate: z.number().int().min(60).max(86400).optional(),
     sponsorName: z.string().max(255).optional().nullable(),
     sponsorUrl: z.string().url().max(2048).optional().nullable(),
+    owner: z.string().max(255).optional().nullable(),
+    ownerUrl: z.string().url().max(2048).optional().nullable(),
     active: z.boolean().optional(),
     timezone: z.string().min(1).max(100).optional(),
     ocrEnabled: z.boolean().optional(),
+    latitude: z.number().min(-90).max(90).optional().nullable(),
+    longitude: z.number().min(-180).max(180).optional().nullable(),
   }),
 
   webcamId: z.string().min(1), // Support both UUID and CUID formats
@@ -50,9 +60,36 @@ export const schemas = {
       .string()
       .regex(/^\d+$/)
       .transform(Number)
-      .pipe(z.number().int().min(1).max(100))
+      .pipe(z.number().int().min(1).max(500))
       .optional(),
-    offset: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0)).optional(),
+    offset: z
+      .string()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.number().int().min(0))
+      .optional(),
+  }),
+
+  // Extended pagination for webcams listing with filters
+  webcamListParams: z.object({
+    limit: z
+      .string()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.number().int().min(1).max(500))
+      .optional(),
+    offset: z
+      .string()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.number().int().min(0))
+      .optional(),
+    active: z
+      .string()
+      .transform((val) => val === 'true')
+      .optional(),
+    search: z.string().max(255).optional(),
+    owner: z.string().max(255).optional(),
   }),
 };
 

@@ -1,8 +1,19 @@
-import { defineConfig } from 'prisma/config';
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { defineConfig, env } from 'prisma/config';
+
+// Cargar .env primero (valores por defecto)
+config({ path: '.env' });
+// Cargar .env.local después (sobreescribe .env)
+config({ path: '.env.local', override: true });
 
 export default defineConfig({
+  schema: 'prisma/schema.prisma',
+
+  migrations: {
+    path: 'prisma/migrations',
+  },
+
   datasource: {
-    url: process.env.DATABASE_URL,
+    url: env('DATABASE_URL'),
   },
 });

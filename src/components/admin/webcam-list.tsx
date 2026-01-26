@@ -6,14 +6,19 @@ import { useAuth } from '@/contexts/auth-context';
 
 interface Webcam {
   id: string;
+  externalId?: string | null;
   name: string;
   url: string;
   refreshRate: number;
   sponsorName?: string | null;
   sponsorUrl?: string | null;
+  owner?: string | null;
+  ownerUrl?: string | null;
   active: boolean;
   timezone?: string;
   ocrEnabled?: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
   createdAt: string;
   snapshots?: Array<{
     id: string;
@@ -169,9 +174,13 @@ export function WebcamList({ webcams, onEdit, onRefresh }: WebcamListProps) {
 
                 <p className="mb-2 truncate text-sm text-gray-400">{webcam.url}</p>
 
-                <div className="mb-3 flex items-center gap-3 text-xs text-gray-400">
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-gray-400">
                   <span>🔄 {Math.floor(webcam.refreshRate / 60)} min</span>
-                  {webcam.sponsorName && <span>💎 {webcam.sponsorName}</span>}
+                  {webcam.owner && <span>🏢 {webcam.owner}</span>}
+                  {webcam.latitude && webcam.longitude && <span>📍 GPS</span>}
+                  {webcam.externalId && (
+                    <span className="rounded bg-white/10 px-1.5 py-0.5">ID: {webcam.externalId}</span>
+                  )}
                 </div>
 
                 {/* Actions */}

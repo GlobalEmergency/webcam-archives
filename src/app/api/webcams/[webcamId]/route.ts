@@ -148,6 +148,8 @@ export async function PATCH(
     // Build update data with only provided fields
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateData: any = {};
+    if (validation.data.externalId !== undefined)
+      updateData.externalId = validation.data.externalId;
     if (validation.data.name !== undefined) updateData.name = validation.data.name;
     if (validation.data.url !== undefined) updateData.url = validation.data.url;
     if (validation.data.refreshRate !== undefined)
@@ -156,10 +158,14 @@ export async function PATCH(
       updateData.sponsorName = validation.data.sponsorName;
     if (validation.data.sponsorUrl !== undefined)
       updateData.sponsorUrl = validation.data.sponsorUrl;
+    if (validation.data.owner !== undefined) updateData.owner = validation.data.owner;
+    if (validation.data.ownerUrl !== undefined) updateData.ownerUrl = validation.data.ownerUrl;
     if (validation.data.active !== undefined) updateData.active = validation.data.active;
     if (validation.data.timezone !== undefined) updateData.timezone = validation.data.timezone;
     if (validation.data.ocrEnabled !== undefined)
       updateData.ocrEnabled = validation.data.ocrEnabled;
+    if (validation.data.latitude !== undefined) updateData.latitude = validation.data.latitude;
+    if (validation.data.longitude !== undefined) updateData.longitude = validation.data.longitude;
 
     // Update webcam
     const webcam = await prisma.webcam.update({

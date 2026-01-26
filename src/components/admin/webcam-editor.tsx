@@ -9,14 +9,19 @@ interface WebcamEditorProps {
   onSave: () => void;
   webcam?: {
     id: string;
+    externalId?: string | null;
     name: string;
     url: string;
     refreshRate: number;
     sponsorName?: string | null;
     sponsorUrl?: string | null;
+    owner?: string | null;
+    ownerUrl?: string | null;
     active: boolean;
     timezone?: string;
     ocrEnabled?: boolean;
+    latitude?: number | null;
+    longitude?: number | null;
   };
 }
 
@@ -26,39 +31,54 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
   const [error, setError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
+    externalId: webcam?.externalId || '',
     name: webcam?.name || '',
     url: webcam?.url || '',
     refreshRate: webcam?.refreshRate ? webcam.refreshRate / 60 : 15, // Convert to minutes
     sponsorName: webcam?.sponsorName || '',
     sponsorUrl: webcam?.sponsorUrl || '',
+    owner: webcam?.owner || '',
+    ownerUrl: webcam?.ownerUrl || '',
     active: webcam?.active ?? true,
-    timezone: webcam?.timezone || 'UTC',
+    timezone: webcam?.timezone || 'Europe/Madrid',
     ocrEnabled: webcam?.ocrEnabled ?? false,
+    latitude: webcam?.latitude ?? '',
+    longitude: webcam?.longitude ?? '',
   });
 
   // Update form data when webcam prop changes
   useEffect(() => {
     if (webcam) {
       setFormData({
+        externalId: webcam.externalId || '',
         name: webcam.name,
         url: webcam.url,
         refreshRate: webcam.refreshRate / 60,
         sponsorName: webcam.sponsorName || '',
         sponsorUrl: webcam.sponsorUrl || '',
+        owner: webcam.owner || '',
+        ownerUrl: webcam.ownerUrl || '',
         active: webcam.active,
-        timezone: webcam.timezone || 'UTC',
+        timezone: webcam.timezone || 'Europe/Madrid',
         ocrEnabled: webcam.ocrEnabled ?? false,
+        latitude: webcam.latitude ?? '',
+        longitude: webcam.longitude ?? '',
       });
     } else {
       setFormData({
+        externalId: '',
         name: '',
         url: '',
         refreshRate: 15,
         sponsorName: '',
         sponsorUrl: '',
+        owner: '',
+        ownerUrl: '',
         active: true,
-        timezone: 'UTC',
+        timezone: 'Europe/Madrid',
         ocrEnabled: false,
+        latitude: '',
+        longitude: '',
       });
     }
   }, [webcam]);
@@ -70,14 +90,19 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
 
     try {
       const payload = {
+        externalId: formData.externalId || null,
         name: formData.name,
         url: formData.url,
         refreshRate: formData.refreshRate * 60, // Convert to seconds
         sponsorName: formData.sponsorName || null,
         sponsorUrl: formData.sponsorUrl || null,
+        owner: formData.owner || null,
+        ownerUrl: formData.ownerUrl || null,
         active: formData.active,
         timezone: formData.timezone,
         ocrEnabled: formData.ocrEnabled,
+        latitude: formData.latitude !== '' ? Number(formData.latitude) : null,
+        longitude: formData.longitude !== '' ? Number(formData.longitude) : null,
       };
 
       const endpoint = webcam ? `/api/webcams/${webcam.id}` : '/api/webcams';
@@ -124,20 +149,35 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Name */}
-          <div>
-            <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-300">
-              Nombre <span className="text-red-400">*</span>
-            </label>
-            <input
-              id="name"
-              type="text"
-              required
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-              placeholder="Ej: Webcam Plaza Mayor"
-            />
+          {/* Name and External ID */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-300">
+                Nombre <span className="text-red-400">*</span>
+              </label>
+              <input
+                id="name"
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                placeholder="Ej: Webcam Plaza Mayor"
+              />
+            </div>
+            <div>
+              <label htmlFor="externalId" className="mb-1 block text-sm font-medium text-gray-300">
+                ID Externo (opcional)
+              </label>
+              <input
+                id="externalId"
+                type="text"
+                value={formData.externalId}
+                onChange={(e) => setFormData({ ...formData, externalId: e.target.value })}
+                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                placeholder="Ej: CAM-001"
+              />
+            </div>
           </div>
 
           {/* URL */}
@@ -200,6 +240,68 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
               className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
               placeholder="https://sponsor.com"
             />
+          </div>
+
+          {/* Owner Name and URL */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="owner" className="mb-1 block text-sm font-medium text-gray-300">
+                Propietario (opcional)
+              </label>
+              <input
+                id="owner"
+                type="text"
+                value={formData.owner}
+                onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
+                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                placeholder="Ej: Ayuntamiento de Madrid"
+              />
+            </div>
+            <div>
+              <label htmlFor="ownerUrl" className="mb-1 block text-sm font-medium text-gray-300">
+                URL del Propietario (opcional)
+              </label>
+              <input
+                id="ownerUrl"
+                type="url"
+                value={formData.ownerUrl}
+                onChange={(e) => setFormData({ ...formData, ownerUrl: e.target.value })}
+                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                placeholder="https://propietario.com"
+              />
+            </div>
+          </div>
+
+          {/* GPS Coordinates */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="latitude" className="mb-1 block text-sm font-medium text-gray-300">
+                Latitud (opcional)
+              </label>
+              <input
+                id="latitude"
+                type="number"
+                step="any"
+                value={formData.latitude}
+                onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                placeholder="Ej: 40.4168"
+              />
+            </div>
+            <div>
+              <label htmlFor="longitude" className="mb-1 block text-sm font-medium text-gray-300">
+                Longitud (opcional)
+              </label>
+              <input
+                id="longitude"
+                type="number"
+                step="any"
+                value={formData.longitude}
+                onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                placeholder="Ej: -3.7038"
+              />
+            </div>
           </div>
 
           {/* Timezone */}

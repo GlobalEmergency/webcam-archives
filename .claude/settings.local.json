@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx prisma migrate dev:*)",
+      "Bash(npx prisma migrate:*)",
+      "Bash(npx prisma:*)",
+      "Bash(npx tsx:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run db:seed:*)",
+      "Bash(npm ls:*)",
+      "Bash(DATABASE_URL=\"postgresql://root:toor@localhost:5555/temporal_equinox?schema=public\" npx tsx:*)",
+      "Bash(npx tsc:*)"
+    ]
+  }
+}
