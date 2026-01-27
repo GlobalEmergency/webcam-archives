@@ -74,8 +74,52 @@
   border-radius: 0.5rem;
 }
 
+.leaflet-popup-content {
+  margin: 12px;
+}
+
 .leaflet-popup-tip {
   background: rgba(17, 24, 39, 0.95);
+}
+
+/* Popup image hover effect */
+.webcam-popup-image-link {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.webcam-popup-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0);
+  opacity: 0;
+  transition: all 0.2s ease-in-out;
+}
+
+.webcam-popup-image-link:hover .webcam-popup-overlay {
+  background-color: rgba(0, 0, 0, 0.4);
+  opacity: 1;
+}
+
+.webcam-popup-overlay svg {
+  transform: scale(0.8);
+  transition: transform 0.2s ease-in-out;
+}
+
+.webcam-popup-image-link:hover .webcam-popup-overlay svg {
+  transform: scale(1);
+}
+
+.leaflet-popup-close-button {
+  color: #9ca3af !important;
+}
+
+.leaflet-popup-close-button:hover {
+  color: white !important;
 }
 
 @layer base {

@@ -40,7 +40,7 @@ export function WebcamBrowser({
   mode = 'browse',
   selectedIds = [],
   onSelectionChange,
-  defaultViewMode = 'grid',
+  defaultViewMode = 'map',
   className,
 }: WebcamBrowserProps) {
   const { searchQuery, setSearchQuery, debouncedSearchQuery } = useSearch(initialSearchQuery);
@@ -69,9 +69,13 @@ export function WebcamBrowser({
   return (
     <div className={`space-y-6 ${className || ''}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="w-full sm:max-w-md">
-          <SearchBar value={searchQuery} onChange={setSearchQuery} />
-        </div>
+        {viewMode === 'grid' ? (
+          <div className="w-full sm:max-w-md">
+            <SearchBar value={searchQuery} onChange={setSearchQuery} />
+          </div>
+        ) : (
+          <div className="w-full sm:max-w-md" />
+        )}
         <div className="flex justify-end">
           <ViewToggle
             currentMode={viewMode}
@@ -99,6 +103,55 @@ export function WebcamBrowser({
           <WebcamMap className="h-full w-full" />
         </div>
       )}
+
+      {/* Contact message for adding cameras */}
+      <div className="mt-6 rounded-xl border border-purple-500/30 bg-gradient-to-r from-purple-900/20 via-indigo-900/20 to-purple-900/20 p-5 backdrop-blur-sm">
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-purple-500/20">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-5 w-5 text-purple-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+              />
+            </svg>
+          </div>
+          <div className="text-center sm:text-left">
+            <p className="font-medium text-white">¿Quieres que agreguemos más cámaras?</p>
+            <p className="mt-1 text-sm text-gray-400">
+              Escríbenos a{' '}
+              <a
+                href="mailto:info@globalemergency.online"
+                className="inline-flex items-center gap-1 font-semibold text-purple-400 transition-colors hover:text-purple-300"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
+                </svg>
+                info@globalemergency.online
+              </a>{' '}
+              e intentaremos agregar las cámaras de cualquier fuente web que nos proporciones.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

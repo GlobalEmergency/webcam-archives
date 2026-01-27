@@ -182,28 +182,50 @@ export function WebcamMap({
               icon: webcamIcon,
             });
 
-            // Popup with webcam info
+            // Format captured date
+            const capturedAt = point.webcam.capturedAt
+              ? new Date(point.webcam.capturedAt).toLocaleString(undefined, {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                })
+              : 'Sin datos';
+
+            // Popup with webcam info - mimics the grid card style
             const popupContent = `
-              <div class="webcam-popup">
-                <h3 class="font-semibold text-sm mb-1">${point.webcam.name}</h3>
-                ${
-                  point.webcam.thumbnailUrl
-                    ? `<img src="${point.webcam.thumbnailUrl}" alt="${point.webcam.name}" class="w-full h-32 object-cover rounded mb-2" />`
-                    : ''
-                }
-                <p class="text-xs ${isActive ? 'text-green-600' : 'text-gray-500'}">
-                  ${isActive ? '● Activa' : '○ Inactiva'}
-                </p>
+              <div class="webcam-popup" style="min-width: 220px;">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="font-semibold text-sm text-white truncate flex-1 mr-2">${point.webcam.name}</h3>
+                  <span class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${isActive ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'}">
+                    ${isActive ? 'Activa' : 'Inactiva'}
+                  </span>
+                </div>
+                <a href="/webcam/${point.id}" class="webcam-popup-image-link block relative rounded overflow-hidden mb-2">
+                  ${
+                    point.webcam.thumbnailUrl
+                      ? `<img src="${point.webcam.thumbnailUrl}" alt="${point.webcam.name}" class="w-full h-32 object-cover" />`
+                      : '<div class="w-full h-32 bg-gray-700 flex items-center justify-center text-gray-400 text-xs">Sin imagen</div>'
+                  }
+                  <div class="webcam-popup-overlay">
+                    <svg class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+                    </svg>
+                  </div>
+                </a>
+                <div class="text-xs text-gray-300">
+                  📅 ${capturedAt}
+                </div>
               </div>
             `;
 
-            marker.bindPopup(popupContent);
+            marker.bindPopup(popupContent, {
+              maxWidth: 250,
+              className: 'webcam-popup-container',
+            });
 
             marker.on('click', () => {
               if (onWebcamSelect) {
                 onWebcamSelect(point.id);
               }
-              // TODO: fetch full webcam data if onWebcamClick is provided
             });
 
             marker.addTo(markersLayer);

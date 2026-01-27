@@ -50,6 +50,7 @@ export interface WebcamCoordinates {
   longitude: number;
   active: boolean;
   thumbnailUrl?: string;
+  capturedAt?: string;
 }
 
 export interface ClusterPoint {

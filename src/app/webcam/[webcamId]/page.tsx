@@ -27,15 +27,16 @@ export default function SharedWebcamPage() {
         setLoading(true);
 
         // Fetch all webcams first for navigation
-        const allWebcamsResponse = await fetch('/api/webcams');
-        let allWebcamsData = [];
+        const allWebcamsResponse = await fetch('/api/webcams?limit=500');
+        let allWebcamsData: WebcamWithLatestSnapshot[] = [];
         if (allWebcamsResponse.ok) {
-          allWebcamsData = await allWebcamsResponse.json();
+          const response = await allWebcamsResponse.json();
+          allWebcamsData = response.data || [];
           setAllWebcams(allWebcamsData);
         }
 
         // Find the specific webcam from the list
-        const targetWebcam = allWebcamsData.find((w: any) => w.id === webcamId);
+        const targetWebcam = allWebcamsData.find((w) => w.id === webcamId);
 
         if (!targetWebcam) {
           // If not found in list, try to fetch it directly

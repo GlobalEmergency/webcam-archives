@@ -18,6 +18,7 @@ export interface GeoClusterResult {
     longitude: number;
     active: boolean;
     thumbnailUrl?: string;
+    capturedAt?: string;
   };
   expansionZoom?: number;
 }
@@ -79,11 +80,13 @@ export async function getGeoClusters(
                 w.latitude,
                 w.longitude,
                 w.active,
+                w.location,
                 s.s3_url as thumbnail_url,
+                s.captured_at,
                 ST_SnapToGrid(w.location, $5) as grid_cell
             FROM webcams w
             LEFT JOIN LATERAL (
-                SELECT s3_url
+                SELECT s3_url, captured_at
                 FROM snapshots
                 WHERE webcam_id = w.id
                 ORDER BY captured_at DESC
@@ -125,9 +128,12 @@ export async function getGeoClusters(
                 CASE
                     WHEN COUNT(*) = 1 THEN (array_agg(thumbnail_url))[1]
                     ELSE NULL
-                END as single_thumbnail
-            FROM webcams_in_bounds w
-            JOIN webcams wc ON w.id = wc.id
+                END as single_thumbnail,
+                CASE
+                    WHEN COUNT(*) = 1 THEN (array_agg(captured_at))[1]
+                    ELSE NULL
+                END as single_captured_at
+            FROM webcams_in_bounds
             GROUP BY grid_cell
         )
         SELECT
@@ -139,7 +145,8 @@ export async function getGeoClusters(
             single_lat,
             single_lng,
             single_active,
-            single_thumbnail
+            single_thumbnail,
+            single_captured_at
         FROM clustered
         ORDER BY point_count DESC
     `;
@@ -170,6 +177,7 @@ export async function getGeoClusters(
           longitude: parseFloat(row.single_lng),
           active: row.single_active,
           thumbnailUrl: row.single_thumbnail || undefined,
+          capturedAt: row.single_captured_at ? row.single_captured_at.toISOString() : undefined,
         },
       };
     } else {
@@ -201,10 +209,11 @@ async function getIndividualWebcams(
             w.latitude,
             w.longitude,
             w.active,
-            s.s3_url as thumbnail_url
+            s.s3_url as thumbnail_url,
+            s.captured_at
         FROM webcams w
         LEFT JOIN LATERAL (
-            SELECT s3_url
+            SELECT s3_url, captured_at
             FROM snapshots
             WHERE webcam_id = w.id
             ORDER BY captured_at DESC
@@ -235,6 +244,7 @@ async function getIndividualWebcams(
       longitude: parseFloat(row.longitude),
       active: row.active,
       thumbnailUrl: row.thumbnail_url || undefined,
+      capturedAt: row.captured_at ? row.captured_at.toISOString() : undefined,
     },
   }));
 }
