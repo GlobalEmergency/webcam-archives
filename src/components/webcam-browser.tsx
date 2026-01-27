@@ -18,12 +18,18 @@ import type { WebcamWithLatestSnapshot } from '@/lib/types/webcam';
 
 type ViewMode = 'grid' | 'map';
 
-interface WebcamBrowserProps {
+export interface WebcamBrowserProps {
     initialSearchQuery?: string;
     onEdit?: (webcam: WebcamWithLatestSnapshot) => void;
     showAdminButtons?: boolean;
     activeFilter?: 'all' | 'true' | 'false';
     refreshTrigger?: number;
+    // Selection mode props
+    mode?: 'browse' | 'select';
+    selectedIds?: string[];
+    onSelectionChange?: (ids: string[]) => void;
+    defaultViewMode?: ViewMode;
+    className?: string;
 }
 
 export function WebcamBrowser({
@@ -32,9 +38,25 @@ export function WebcamBrowser({
     showAdminButtons,
     activeFilter,
     refreshTrigger,
+    mode = 'browse',
+    selectedIds = [],
+    onSelectionChange,
+    defaultViewMode = 'grid',
+    className,
 }: WebcamBrowserProps) {
     const { searchQuery, setSearchQuery, debouncedSearchQuery } = useSearch(initialSearchQuery);
-    const [viewMode, setViewMode] = useState<ViewMode>('grid');
+    const [viewMode, setViewMode] = useState<ViewMode>(defaultViewMode);
+
+    const handleWebcamSelect = useCallback((webcamId: string) => {
+        if (mode !== 'select' || !onSelectionChange) return;
+
+        const isSelected = selectedIds.includes(webcamId);
+        if (isSelected) {
+            onSelectionChange(selectedIds.filter(id => id !== webcamId));
+        } else {
+            onSelectionChange([...selectedIds, webcamId]);
+        }
+    }, [mode, selectedIds, onSelectionChange]);
 
     const availableModes: ViewMode[] = useMemo(() => {
         return ['grid', 'map'];
@@ -43,7 +65,7 @@ export function WebcamBrowser({
     // Placeholder components for search/toggle to keep it clean (or we could extract them)
     // Inline them here for simplicity as they were previously
     return (
-        <div className="space-y-6">
+        <div className={`space-y-6 ${className || ''}`}>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="w-full sm:max-w-md">
                     <SearchBar value={searchQuery} onChange={setSearchQuery} />
@@ -61,6 +83,9 @@ export function WebcamBrowser({
                     showAdminButtons={showAdminButtons}
                     activeFilter={activeFilter}
                     refreshTrigger={refreshTrigger}
+                    selectionMode={mode === 'select'}
+                    selectedIds={selectedIds}
+                    onSelect={handleWebcamSelect}
                 />
             )}
 

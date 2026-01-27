@@ -57,7 +57,9 @@ export function WebcamList({ webcams, onEdit, onRefresh }: WebcamListProps) {
 
       if (response.ok) {
         // Track analytics
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         if (typeof window !== 'undefined' && (window as any).gtag) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (window as any).gtag('event', 'webcam_deleted', {
             webcam_id: id,
           });
@@ -65,7 +67,6 @@ export function WebcamList({ webcams, onEdit, onRefresh }: WebcamListProps) {
         onRefresh();
       }
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Failed to delete:', error);
     } finally {
       setIsDeleting(false);
@@ -84,7 +85,9 @@ export function WebcamList({ webcams, onEdit, onRefresh }: WebcamListProps) {
 
       if (response.ok) {
         // Track analytics
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         if (typeof window !== 'undefined' && (window as any).gtag) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (window as any).gtag('event', 'webcam_manual_capture', {
             webcam_id: id,
             webcam_name: name,
@@ -93,7 +96,6 @@ export function WebcamList({ webcams, onEdit, onRefresh }: WebcamListProps) {
         onRefresh();
       }
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error('Failed to capture:', error);
     }
   };

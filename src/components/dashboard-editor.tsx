@@ -34,7 +34,7 @@ export default function DashboardEditor() {
   const [description, setDescription] = useState('');
   const [availableWebcams, setAvailableWebcams] = useState<Webcam[]>([]);
   const [selectedWebcams, setSelectedWebcams] = useState<DashboardWebcam[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

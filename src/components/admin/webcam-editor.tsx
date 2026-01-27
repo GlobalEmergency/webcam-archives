@@ -32,7 +32,7 @@ interface WebcamEditorProps {
 }
 
 export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorProps) {
-  const { token, isAdmin } = useAuth();
+  const { token } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showLocationPicker, setShowLocationPicker] = useState(false);

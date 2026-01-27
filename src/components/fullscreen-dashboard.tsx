@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { X, RefreshCw, Play, Pause, SkipBack, SkipForward, Loader2, FastForward, Rewind, ChevronLeft, ChevronRight } from 'lucide-react';

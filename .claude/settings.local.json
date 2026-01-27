@@ -9,7 +9,9 @@
       "Bash(npm run db:seed:*)",
       "Bash(npm ls:*)",
       "Bash(DATABASE_URL=\"postgresql://root:toor@localhost:5555/temporal_equinox?schema=public\" npx tsx:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm run lint:*)"
     ]
   }
 }
