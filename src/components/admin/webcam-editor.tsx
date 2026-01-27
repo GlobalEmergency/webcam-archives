@@ -163,7 +163,7 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-md sm:items-center">
-      <div className="w-full max-w-2xl rounded-t-2xl border border-white/30 bg-gradient-to-br from-purple-900/95 via-purple-800/95 to-indigo-900/95 p-6 shadow-2xl backdrop-blur-xl sm:rounded-2xl max-h-[90vh] overflow-y-auto">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-white/30 bg-gradient-to-br from-purple-900/95 via-purple-800/95 to-indigo-900/95 p-6 shadow-2xl backdrop-blur-xl sm:rounded-2xl">
         <h2 className="mb-6 text-2xl font-bold text-white">
           {webcam ? 'Editar Webcam' : 'Nueva Webcam'}
         </h2>
@@ -294,14 +294,27 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
 
           {/* GPS Coordinates & Map Button */}
           <div>
-            <div className="flex items-center justify-between mb-1">
+            <div className="mb-1 flex items-center justify-between">
               <label className="text-sm font-medium text-gray-300">Ubicación GPS</label>
               <button
                 type="button"
                 onClick={() => setShowLocationPicker(true)}
-                className="text-xs text-purple-300 hover:text-purple-200 hover:underline flex items-center gap-1"
+                className="flex items-center gap-1 text-xs text-purple-300 hover:text-purple-200 hover:underline"
               >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
                 Seleccionar en mapa
               </button>
             </div>
@@ -418,8 +431,8 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
 
       {/* Location Picker Modal */}
       {showLocationPicker && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-4xl h-[80vh] bg-white rounded-xl overflow-hidden shadow-2xl relative">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="relative h-[80vh] w-full max-w-4xl overflow-hidden rounded-xl bg-white shadow-2xl">
             <LocationPicker
               initialLatitude={formData.latitude !== '' ? Number(formData.latitude) : null}
               initialLongitude={formData.longitude !== '' ? Number(formData.longitude) : null}

@@ -14,10 +14,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
 
     // Parse pagination and filter parameters
-    const limit = Math.min(
-      parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT)),
-      MAX_LIMIT
-    );
+    const limit = Math.min(parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT)), MAX_LIMIT);
     const offset = parseInt(searchParams.get('offset') || '0');
     const activeParam = searchParams.get('active');
     const search = searchParams.get('search');

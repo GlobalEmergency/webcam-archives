@@ -62,12 +62,7 @@ export const schemas = {
       .transform(Number)
       .pipe(z.number().int().min(1).max(500))
       .optional(),
-    offset: z
-      .string()
-      .regex(/^\d+$/)
-      .transform(Number)
-      .pipe(z.number().int().min(0))
-      .optional(),
+    offset: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0)).optional(),
   }),
 
   // Extended pagination for webcams listing with filters
@@ -78,12 +73,7 @@ export const schemas = {
       .transform(Number)
       .pipe(z.number().int().min(1).max(500))
       .optional(),
-    offset: z
-      .string()
-      .regex(/^\d+$/)
-      .transform(Number)
-      .pipe(z.number().int().min(0))
-      .optional(),
+    offset: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0)).optional(),
     active: z
       .string()
       .transform((val) => val === 'true')

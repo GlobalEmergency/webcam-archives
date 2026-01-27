@@ -43,14 +43,14 @@ export function WebcamCard({
   // Format detected datetime to user's locale
   const detectedTime = latestSnapshot?.detectedDatetime
     ? new Date(latestSnapshot.detectedDatetime).toLocaleString(undefined, {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    })
-    : latestSnapshot?.capturedAt
-      ? new Date(latestSnapshot.capturedAt).toLocaleString(undefined, {
         dateStyle: 'short',
         timeStyle: 'short',
       })
+    : latestSnapshot?.capturedAt
+      ? new Date(latestSnapshot.capturedAt).toLocaleString(undefined, {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        })
       : 'Sin datos';
 
   // Check if webcam is active based on last snapshot time
@@ -127,7 +127,9 @@ export function WebcamCard({
   };
 
   return (
-    <div className={`glass relative overflow-hidden rounded-lg transition-transform hover:scale-105 ${selectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-purple-500 ring-offset-2 ring-offset-black' : ''}`}>
+    <div
+      className={`glass relative overflow-hidden rounded-lg transition-transform hover:scale-105 ${selectionMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-purple-500 ring-offset-2 ring-offset-black' : ''}`}
+    >
       {selectionMode && (
         <div
           className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-black/50"
@@ -138,7 +140,11 @@ export function WebcamCard({
         >
           {isSelected && (
             <svg className="h-4 w-4 text-purple-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              <path
+                fillRule="evenodd"
+                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                clipRule="evenodd"
+              />
             </svg>
           )}
         </div>
@@ -178,8 +184,9 @@ export function WebcamCard({
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-white">{webcam.name}</h3>
           <span
-            className={`rounded-full px-2 py-1 text-xs ${isActive ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
-              }`}
+            className={`rounded-full px-2 py-1 text-xs ${
+              isActive ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
+            }`}
           >
             {isActive ? 'Active' : 'Inactive'}
           </span>

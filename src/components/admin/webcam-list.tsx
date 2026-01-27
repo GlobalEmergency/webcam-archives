@@ -181,7 +181,9 @@ export function WebcamList({ webcams, onEdit, onRefresh }: WebcamListProps) {
                   {webcam.owner && <span>🏢 {webcam.owner}</span>}
                   {webcam.latitude && webcam.longitude && <span>📍 GPS</span>}
                   {webcam.externalId && (
-                    <span className="rounded bg-white/10 px-1.5 py-0.5">ID: {webcam.externalId}</span>
+                    <span className="rounded bg-white/10 px-1.5 py-0.5">
+                      ID: {webcam.externalId}
+                    </span>
                   )}
                 </div>
 

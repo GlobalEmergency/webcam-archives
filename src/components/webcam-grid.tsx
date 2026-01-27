@@ -46,48 +46,51 @@ export function WebcamGrid({
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  const loadWebcams = useCallback(async (offset = 0, append = false) => {
-    try {
-      if (offset === 0) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
+  const loadWebcams = useCallback(
+    async (offset = 0, append = false) => {
+      try {
+        if (offset === 0) {
+          setLoading(true);
+        } else {
+          setLoadingMore(true);
+        }
+
+        let url = `/api/webcams?limit=${PAGE_SIZE}&offset=${offset}`;
+
+        // Apply active filter
+        // If we are showing specific filter (all/true/false), pass it
+        // Default behavior on API is active=true if param missing, but we can be explicit
+        if (activeFilter !== 'true') {
+          url += `&active=${activeFilter}`;
+        } else {
+          // Even if 'true', we might want to be explicit to match API expectation if default changes
+          url += `&active=true`;
+        }
+
+        if (searchQuery) {
+          url += `&search=${encodeURIComponent(searchQuery)}`;
+        }
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Failed to load webcams');
+
+        const result = await response.json();
+
+        if (append) {
+          setWebcams((prev) => [...prev, ...result.data]);
+        } else {
+          setWebcams(result.data);
+        }
+        setPagination(result.pagination);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
       }
-
-      let url = `/api/webcams?limit=${PAGE_SIZE}&offset=${offset}`;
-
-      // Apply active filter
-      // If we are showing specific filter (all/true/false), pass it
-      // Default behavior on API is active=true if param missing, but we can be explicit
-      if (activeFilter !== 'true') {
-        url += `&active=${activeFilter}`;
-      } else {
-        // Even if 'true', we might want to be explicit to match API expectation if default changes
-        url += `&active=true`;
-      }
-
-      if (searchQuery) {
-        url += `&search=${encodeURIComponent(searchQuery)}`;
-      }
-
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to load webcams');
-
-      const result = await response.json();
-
-      if (append) {
-        setWebcams((prev) => [...prev, ...result.data]);
-      } else {
-        setWebcams(result.data);
-      }
-      setPagination(result.pagination);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  }, [searchQuery, activeFilter]);
+    },
+    [searchQuery, activeFilter]
+  );
 
   const loadMore = useCallback(() => {
     if (pagination && pagination.hasMore && !loadingMore) {
@@ -145,7 +148,11 @@ export function WebcamGrid({
 
   // Preload visible webcam thumbnails
   const thumbnailUrls = useMemo(
-    () => webcams.slice(0, PAGE_SIZE).map((w) => w.snapshots?.[0]?.s3Url).filter(Boolean) as string[],
+    () =>
+      webcams
+        .slice(0, PAGE_SIZE)
+        .map((w) => w.snapshots?.[0]?.s3Url)
+        .filter(Boolean) as string[],
     [webcams]
   );
   useDelayedImagePreload(thumbnailUrls, 1000);
@@ -234,7 +241,6 @@ export function WebcamGrid({
           />
         ))}
       </div>
-
 
       {/* Infinite scroll trigger */}
       {pagination?.hasMore && (

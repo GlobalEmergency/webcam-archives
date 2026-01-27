@@ -82,6 +82,17 @@ if (process.env.NODE_ENV !== 'production' && prisma) {
   globalForPrisma.prisma = prisma;
 }
 
+/**
+ * Get the raw PostgreSQL connection pool for direct queries
+ * Useful for PostGIS operations that Prisma doesn't support natively
+ */
+export function getPool(): pg.Pool {
+  if (!globalForPrisma.pool) {
+    globalForPrisma.pool = createConnectionPool();
+  }
+  return globalForPrisma.pool;
+}
+
 // Graceful shutdown handler
 if (typeof window === 'undefined') {
   process.on('beforeExit', async () => {

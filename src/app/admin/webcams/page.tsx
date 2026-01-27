@@ -13,7 +13,9 @@ export default function AdminWebcamsPage() {
   const { isAdmin, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const [editingWebcam, setEditingWebcam] = useState<WebcamWithLatestSnapshot | undefined>(undefined);
+  const [editingWebcam, setEditingWebcam] = useState<WebcamWithLatestSnapshot | undefined>(
+    undefined
+  );
   const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
@@ -35,14 +37,15 @@ export default function AdminWebcamsPage() {
 
   const handleSave = () => {
     // Increment trigger to reload grid
-    setRefreshTrigger(prev => prev + 1);
+    setRefreshTrigger((prev) => prev + 1);
   };
 
   const handleFilterChange = (filter: 'all' | 'true' | 'false') => {
     setActiveFilter(filter);
   };
 
-  if (authLoading || (!isAdmin && authLoading)) { // simple loading state
+  if (authLoading || (!isAdmin && authLoading)) {
+    // simple loading state
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
@@ -93,30 +96,33 @@ export default function AdminWebcamsPage() {
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <button
             onClick={() => handleFilterChange('all')}
-            className={`rounded-lg border p-6 text-left transition-colors ${activeFilter === 'all'
+            className={`rounded-lg border p-6 text-left transition-colors ${
+              activeFilter === 'all'
                 ? 'border-purple-500 bg-purple-500/10'
                 : 'border-white/10 bg-white/5 hover:bg-white/10'
-              } backdrop-blur-sm`}
+            } backdrop-blur-sm`}
           >
             <p className="text-sm text-gray-400">Todas las Webcams</p>
             <p className="text-2xl font-bold text-white">Filtrar Todo</p>
           </button>
           <button
             onClick={() => handleFilterChange('true')}
-            className={`rounded-lg border p-6 text-left transition-colors ${activeFilter === 'true'
+            className={`rounded-lg border p-6 text-left transition-colors ${
+              activeFilter === 'true'
                 ? 'border-green-500 bg-green-500/10'
                 : 'border-white/10 bg-white/5 hover:bg-white/10'
-              } backdrop-blur-sm`}
+            } backdrop-blur-sm`}
           >
             <p className="text-sm text-gray-400">Activas</p>
             <p className="text-2xl font-bold text-green-400">Filtrar Activas</p>
           </button>
           <button
             onClick={() => handleFilterChange('false')}
-            className={`rounded-lg border p-6 text-left transition-colors ${activeFilter === 'false'
+            className={`rounded-lg border p-6 text-left transition-colors ${
+              activeFilter === 'false'
                 ? 'border-gray-500 bg-gray-500/10'
                 : 'border-white/10 bg-white/5 hover:bg-white/10'
-              } backdrop-blur-sm`}
+            } backdrop-blur-sm`}
           >
             <p className="text-sm text-gray-400">Inactivas</p>
             <p className="text-2xl font-bold text-gray-400">Filtrar Inactivas</p>

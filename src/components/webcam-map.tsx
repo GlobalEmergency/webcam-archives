@@ -186,10 +186,11 @@ export function WebcamMap({
             const popupContent = `
               <div class="webcam-popup">
                 <h3 class="font-semibold text-sm mb-1">${point.webcam.name}</h3>
-                ${point.webcam.thumbnailUrl
-                ? `<img src="${point.webcam.thumbnailUrl}" alt="${point.webcam.name}" class="w-full h-32 object-cover rounded mb-2" />`
-                : ''
-              }
+                ${
+                  point.webcam.thumbnailUrl
+                    ? `<img src="${point.webcam.thumbnailUrl}" alt="${point.webcam.name}" class="w-full h-32 object-cover rounded mb-2" />`
+                    : ''
+                }
                 <p class="text-xs ${isActive ? 'text-green-600' : 'text-gray-500'}">
                   ${isActive ? '● Activa' : '○ Inactiva'}
                 </p>
@@ -239,16 +240,16 @@ export function WebcamMap({
 
   return (
     <div className={`relative ${className}`}>
-      <div ref={mapContainerRef} className="h-full w-full rounded-lg overflow-hidden" />
+      <div ref={mapContainerRef} className="h-full w-full overflow-hidden rounded-lg" />
 
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center glass rounded-lg">
+        <div className="glass absolute inset-0 flex items-center justify-center rounded-lg">
           <div className="text-white">Cargando mapa...</div>
         </div>
       )}
 
       {error && (
-        <div className="absolute bottom-4 left-4 right-4 glass rounded-lg p-3">
+        <div className="glass absolute bottom-4 left-4 right-4 rounded-lg p-3">
           <p className="text-sm text-red-400">{error}</p>
         </div>
       )}

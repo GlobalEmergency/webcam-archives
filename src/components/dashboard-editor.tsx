@@ -234,26 +234,25 @@ export default function DashboardEditor() {
 
               <WebcamBrowser
                 mode="select"
-                selectedIds={selectedWebcams.map(w => w.webcamId)}
+                selectedIds={selectedWebcams.map((w) => w.webcamId)}
                 onSelectionChange={(ids: string[]) => {
                   // Handle selection changes
                   // 1. Find newly added IDs
-                  const currentIds = selectedWebcams.map(w => w.webcamId);
-                  const addedIds = ids.filter(id => !currentIds.includes(id));
-                  const removedIds = currentIds.filter(id => !ids.includes(id));
+                  const currentIds = selectedWebcams.map((w) => w.webcamId);
+                  const addedIds = ids.filter((id) => !currentIds.includes(id));
+                  const removedIds = currentIds.filter((id) => !ids.includes(id));
 
                   // Add new webcams
-                  addedIds.forEach(id => addWebcam(id));
+                  addedIds.forEach((id) => addWebcam(id));
 
                   // Remove unchecked webcams
-                  removedIds.forEach(id => removeWebcam(id));
+                  removedIds.forEach((id) => removeWebcam(id));
                 }}
                 defaultViewMode="grid"
                 className="h-[600px]"
               />
             </div>
           </div>
-
 
           {/* Right Column - Selected Webcams */}
           <div className="space-y-6">
