@@ -41,3 +41,39 @@ export interface PaginatedResponse<T> {
   limit: number;
   offset: number;
 }
+
+// Geographic types for map clustering
+export interface WebcamCoordinates {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  active: boolean;
+  thumbnailUrl?: string;
+}
+
+export interface ClusterPoint {
+  type: 'cluster';
+  id: string;
+  latitude: number;
+  longitude: number;
+  count: number;
+  expansionZoom?: number;
+}
+
+export interface WebcamPoint {
+  type: 'webcam';
+  id: string;
+  latitude: number;
+  longitude: number;
+  webcam: WebcamCoordinates;
+}
+
+export type MapPoint = ClusterPoint | WebcamPoint;
+
+export interface GeoBounds {
+  minLng: number;
+  minLat: number;
+  maxLng: number;
+  maxLat: number;
+}

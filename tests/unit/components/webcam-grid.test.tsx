@@ -13,7 +13,7 @@ describe('WebcamGrid', () => {
   });
 
   it('shows loading state initially', () => {
-    global.fetch = vi.fn(() => new Promise(() => {})) as any;
+    global.fetch = vi.fn(() => new Promise(() => { })) as any;
 
     render(<WebcamGrid />);
     expect(screen.getByText('Loading webcams...')).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('WebcamGrid', () => {
     global.fetch = vi.fn(() =>
       Promise.resolve({
         ok: true,
-        json: () => Promise.resolve(mockWebcams),
+        json: () => Promise.resolve({ data: mockWebcams, pagination: { total: 2, limit: 50, offset: 0, hasMore: false } }),
       })
     ) as any;
 
@@ -60,7 +60,7 @@ describe('WebcamGrid', () => {
     global.fetch = vi.fn(() =>
       Promise.resolve({
         ok: true,
-        json: () => Promise.resolve([]),
+        json: () => Promise.resolve({ data: [], pagination: { total: 0, limit: 50, offset: 0, hasMore: false } }),
       })
     ) as any;
 

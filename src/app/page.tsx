@@ -1,4 +1,4 @@
-import { WebcamGrid } from '@/components/webcam-grid';
+import { WebcamBrowser } from '@/components/webcam-browser';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Metadata } from 'next';
@@ -90,7 +90,7 @@ export default async function Home() {
         <Header />
 
         <main className="container mx-auto px-4 py-4 sm:py-8">
-          <WebcamGrid />
+          <WebcamBrowser />
         </main>
 
         <Footer />

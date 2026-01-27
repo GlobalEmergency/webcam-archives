@@ -14,6 +14,7 @@ import {
 interface WebcamCardProps {
   webcam: WebcamWithLatestSnapshot;
   onUpdate?: () => void;
+  onEdit?: (webcam: WebcamWithLatestSnapshot) => void;
   onImageClick?: () => void;
   showAdminButtons?: boolean;
 }
@@ -21,6 +22,7 @@ interface WebcamCardProps {
 export function WebcamCard({
   webcam,
   onUpdate,
+  onEdit,
   onImageClick,
   showAdminButtons = true,
 }: WebcamCardProps) {
@@ -34,14 +36,14 @@ export function WebcamCard({
   // Format detected datetime to user's locale
   const detectedTime = latestSnapshot?.detectedDatetime
     ? new Date(latestSnapshot.detectedDatetime).toLocaleString(undefined, {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    })
+    : latestSnapshot?.capturedAt
+      ? new Date(latestSnapshot.capturedAt).toLocaleString(undefined, {
         dateStyle: 'short',
         timeStyle: 'short',
       })
-    : latestSnapshot?.capturedAt
-      ? new Date(latestSnapshot.capturedAt).toLocaleString(undefined, {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        })
       : 'Sin datos';
 
   // Check if webcam is active based on last snapshot time
@@ -148,9 +150,8 @@ export function WebcamCard({
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-white">{webcam.name}</h3>
           <span
-            className={`rounded-full px-2 py-1 text-xs ${
-              isActive ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
-            }`}
+            className={`rounded-full px-2 py-1 text-xs ${isActive ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
+              }`}
           >
             {isActive ? 'Active' : 'Inactive'}
           </span>
@@ -190,12 +191,22 @@ export function WebcamCard({
 
         {showAdminButtons && isAdmin && (
           <div className="flex flex-col gap-2">
-            <button
-              onClick={handleCapture}
-              className="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-700"
-            >
-              Capture
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={handleCapture}
+                className="flex-1 rounded-lg bg-blue-600/20 px-3 py-2 text-sm font-medium text-blue-400 transition-colors hover:bg-blue-600/30"
+              >
+                Capture
+              </button>
+              {onEdit && (
+                <button
+                  onClick={() => onEdit(webcam)}
+                  className="flex-1 rounded-lg bg-purple-600/20 px-3 py-2 text-sm font-medium text-purple-400 transition-colors hover:bg-purple-600/30"
+                >
+                  Edit
+                </button>
+              )}
+            </div>
             <button
               onClick={() => setShowDeleteConfirm(true)}
               className="w-full rounded-lg bg-red-600/20 px-4 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-600/30"

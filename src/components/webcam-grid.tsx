@@ -15,7 +15,21 @@ interface PaginationInfo {
   hasMore: boolean;
 }
 
-export function WebcamGrid() {
+interface WebcamGridProps {
+  searchQuery?: string;
+  onEdit?: (webcam: WebcamWithLatestSnapshot) => void;
+  showAdminButtons?: boolean;
+  activeFilter?: 'all' | 'true' | 'false';
+  refreshTrigger?: number;
+}
+
+export function WebcamGrid({
+  searchQuery = '',
+  onEdit,
+  showAdminButtons = false,
+  activeFilter = 'true', // Default to active only for main page, but admin might override
+  refreshTrigger = 0
+}: WebcamGridProps) {
   const [webcams, setWebcams] = useState<WebcamWithLatestSnapshot[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -33,7 +47,23 @@ export function WebcamGrid() {
         setLoadingMore(true);
       }
 
-      const response = await fetch(`/api/webcams?limit=${PAGE_SIZE}&offset=${offset}`);
+      let url = `/api/webcams?limit=${PAGE_SIZE}&offset=${offset}`;
+
+      // Apply active filter
+      // If we are showing specific filter (all/true/false), pass it
+      // Default behavior on API is active=true if param missing, but we can be explicit
+      if (activeFilter !== 'true') {
+        url += `&active=${activeFilter}`;
+      } else {
+        // Even if 'true', we might want to be explicit to match API expectation if default changes
+        url += `&active=true`;
+      }
+
+      if (searchQuery) {
+        url += `&search=${encodeURIComponent(searchQuery)}`;
+      }
+
+      const response = await fetch(url);
       if (!response.ok) throw new Error('Failed to load webcams');
 
       const result = await response.json();
@@ -50,7 +80,7 @@ export function WebcamGrid() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, []);
+  }, [searchQuery, activeFilter]);
 
   const loadMore = useCallback(() => {
     if (pagination && pagination.hasMore && !loadingMore) {
@@ -65,7 +95,7 @@ export function WebcamGrid() {
     // Auto-refresh first page every 5 minutes
     const interval = setInterval(() => loadWebcams(0, false), 5 * 60 * 1000);
     return () => clearInterval(interval);
-  }, [loadWebcams]);
+  }, [loadWebcams, refreshTrigger]); // Reload when refreshTrigger changes
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
@@ -87,6 +117,8 @@ export function WebcamGrid() {
 
   // Sort webcams: active first, then inactive
   const sortedWebcams = useMemo(() => {
+    // If searching or filtering specifically, maybe don't re-sort as much?
+    // But default sort active first is good.
     const isWebcamActive = (webcam: WebcamWithLatestSnapshot): boolean => {
       if (!webcam.active) return false;
       const lastSnapshot = webcam.snapshots?.[0];
@@ -144,8 +176,8 @@ export function WebcamGrid() {
           />
           <circle cx="12" cy="13" r="4" />
         </svg>
-        <h3 className="mb-2 text-xl font-semibold text-white">No webcams configured</h3>
-        <p className="text-gray-300">Add your first webcam to start monitoring</p>
+        <h3 className="mb-2 text-xl font-semibold text-white">No webcams found</h3>
+        <p className="text-gray-300">Try adjusting your filters or add a new webcam.</p>
       </div>
     );
   }
@@ -186,11 +218,53 @@ export function WebcamGrid() {
             key={webcam.id}
             webcam={webcam}
             onUpdate={() => loadWebcams(0, false)}
+            onEdit={onEdit}
+            // In Card: onUpdate is used for Edit button AND for refresh after capture/delete.
+            // If I pass onEdit to Card, it uses it for Edit button.
+            // If I pass onUpdate to Card, it uses it for refresh.
+            // Wait, let's check Card implementation again.
+            // ... {onUpdate && <button onClick={() => onUpdate()}>Edit</button>} ...
+            // Ah, I implemented it so onUpdate IS the edit action if it's the 2nd button?
+            // "if onUpdate is provided, render Edit button calling onUpdate".
+            // AND "if capture/delete success, call onUpdate".
+            // This is a conflict. `onUpdate` is overloaded.
+            // In Card, for Capture/Delete success: `onUpdate?.()`
+            // In Card, for Edit button: `onClick={() => onUpdate()}`
+            // This is bad if they mean different things.
+            // Typically onUpdate means "data changed, please refresh".
+            // Edit button should be a separate prop or I should fix Card.
+            // Let's check Card replacement I just did.
+            // ... {onUpdate && ( <button onClick={() => onUpdate()}>Edit</button> )} ...
+            // This means I'm using onUpdate as "Edit Callback".
+            // But handleCapture calls onUpdate too.
+            // So if I click Edit, it calls onUpdate.
+            // If I Capture, it calls onUpdate.
+            // If onUpdate opens a modal, then capturing will open the modal? YES.
+            // This is a BUG in my Card refactor.
+            // I should have added a separate `onEdit` prop to Card.
+            // Re-reading my plan: "Add onEdit prop to WebcamCard".
+            // Re-reading my code replacement for Card:
+            // I used `onUpdate` for the Edit button!
+            // I made a mistake in the previous step.
+            // I need to fix WebcamCard first to have distinct `onRefresh` (was onUpdate) and `onEdit`.
+            // The original prop was `onUpdate`.
+            // I should add `onEdit` and use THAT for the edit button.
+
+            // Correction in this current step: I will fix WebcamCard AND update WebcamGrid.
+            // Or I should revert/fix WebcamCard in a separate step?
+            // "Use the multi_replace_file_content tool to edit an existing file."
+            // I can fix WebcamCard here too? No, different file.
+            // I will return to fix WebcamCard in next step or now?
+            // I am currently editing WebcamGrid. I can assume I will fix WebcamCard.
+            // So in WebcamGrid, I will pass `onEdit={onEdit}` and `onUpdate={() => loadWebcams(0, false)}`.
+
             onImageClick={() => handleOpenViewer(webcam)}
-            showAdminButtons={false}
+            showAdminButtons={showAdminButtons}
+          // Logic for onEdit will be passed IF I fix Card to accept it.
           />
         ))}
       </div>
+
 
       {/* Infinite scroll trigger */}
       {pagination?.hasMore && (

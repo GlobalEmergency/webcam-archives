@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import Image from 'next/image';
+import { WebcamBrowser } from '@/components/webcam-browser';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 
@@ -229,53 +230,30 @@ export default function DashboardEditor() {
 
             {/* Available Webcams */}
             <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-              <h2 className="mb-4 text-xl font-semibold">Available Webcams</h2>
+              <h2 className="mb-4 text-xl font-semibold">Select Webcams</h2>
 
-              {loading ? (
-                <div className="flex justify-center py-8">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {availableWebcams.map((webcam) => {
-                    const isAdded = selectedWebcams.some((w) => w.webcamId === webcam.id);
+              <WebcamBrowser
+                mode="select"
+                selectedIds={selectedWebcams.map(w => w.webcamId)}
+                onSelectionChange={(ids: string[]) => {
+                  // Handle selection changes
+                  // 1. Find newly added IDs
+                  const currentIds = selectedWebcams.map(w => w.webcamId);
+                  const addedIds = ids.filter(id => !currentIds.includes(id));
+                  const removedIds = currentIds.filter(id => !ids.includes(id));
 
-                    return (
-                      <div
-                        key={webcam.id}
-                        className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 p-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          {webcam.snapshots[0] && (
-                            <div className="relative h-12 w-16 overflow-hidden rounded">
-                              <Image
-                                src={webcam.snapshots[0].s3Url}
-                                alt={webcam.name}
-                                fill
-                                className="object-cover"
-                                unoptimized
-                              />
-                            </div>
-                          )}
-                          <span className="font-medium">{webcam.name}</span>
-                        </div>
-                        <button
-                          onClick={() => (isAdded ? removeWebcam(webcam.id) : addWebcam(webcam.id))}
-                          className={`rounded px-3 py-1 text-sm font-medium transition-colors ${
-                            isAdded
-                              ? 'bg-red-600 hover:bg-red-700'
-                              : 'bg-blue-600 hover:bg-blue-700'
-                          }`}
-                        >
-                          {isAdded ? 'Remove' : 'Add'}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                  // Add new webcams
+                  addedIds.forEach(id => addWebcam(id));
+
+                  // Remove unchecked webcams
+                  removedIds.forEach(id => removeWebcam(id));
+                }}
+                defaultViewMode="grid"
+                className="h-[600px]"
+              />
             </div>
           </div>
+
 
           {/* Right Column - Selected Webcams */}
           <div className="space-y-6">

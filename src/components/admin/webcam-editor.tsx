@@ -2,6 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/auth-context';
+import dynamic from 'next/dynamic';
+
+const LocationPicker = dynamic(
+  () => import('./location-picker').then((mod) => mod.LocationPicker),
+  { ssr: false }
+);
 
 interface WebcamEditorProps {
   isOpen: boolean;
@@ -26,9 +32,12 @@ interface WebcamEditorProps {
 }
 
 export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorProps) {
-  const { token } = useAuth();
+  const { token, isAdmin } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+
+  // ... (existing state)
 
   const [formData, setFormData] = useState({
     externalId: webcam?.externalId || '',
@@ -45,6 +54,17 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
     latitude: webcam?.latitude ?? '',
     longitude: webcam?.longitude ?? '',
   });
+
+  // ... (existing useEffect and handleSubmit)
+
+  const handleLocationSelect = (lat: number, lng: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      latitude: lat,
+      longitude: lng,
+    }));
+    setShowLocationPicker(false);
+  };
 
   // Update form data when webcam prop changes
   useEffect(() => {
@@ -143,7 +163,7 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-md sm:items-center">
-      <div className="w-full max-w-2xl rounded-t-2xl border border-white/30 bg-gradient-to-br from-purple-900/95 via-purple-800/95 to-indigo-900/95 p-6 shadow-2xl backdrop-blur-xl sm:rounded-2xl">
+      <div className="w-full max-w-2xl rounded-t-2xl border border-white/30 bg-gradient-to-br from-purple-900/95 via-purple-800/95 to-indigo-900/95 p-6 shadow-2xl backdrop-blur-xl sm:rounded-2xl max-h-[90vh] overflow-y-auto">
         <h2 className="mb-6 text-2xl font-bold text-white">
           {webcam ? 'Editar Webcam' : 'Nueva Webcam'}
         </h2>
@@ -272,35 +292,48 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
             </div>
           </div>
 
-          {/* GPS Coordinates */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="latitude" className="mb-1 block text-sm font-medium text-gray-300">
-                Latitud (opcional)
-              </label>
-              <input
-                id="latitude"
-                type="number"
-                step="any"
-                value={formData.latitude}
-                onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
-                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                placeholder="Ej: 40.4168"
-              />
+          {/* GPS Coordinates & Map Button */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm font-medium text-gray-300">Ubicación GPS</label>
+              <button
+                type="button"
+                onClick={() => setShowLocationPicker(true)}
+                className="text-xs text-purple-300 hover:text-purple-200 hover:underline flex items-center gap-1"
+              >
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                Seleccionar en mapa
+              </button>
             </div>
-            <div>
-              <label htmlFor="longitude" className="mb-1 block text-sm font-medium text-gray-300">
-                Longitud (opcional)
-              </label>
-              <input
-                id="longitude"
-                type="number"
-                step="any"
-                value={formData.longitude}
-                onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
-                className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                placeholder="Ej: -3.7038"
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="latitude" className="mb-1 block text-xs text-gray-400">
+                  Latitud
+                </label>
+                <input
+                  id="latitude"
+                  type="number"
+                  step="any"
+                  value={formData.latitude}
+                  onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                  className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                  placeholder="Ej: 40.4168"
+                />
+              </div>
+              <div>
+                <label htmlFor="longitude" className="mb-1 block text-xs text-gray-400">
+                  Longitud
+                </label>
+                <input
+                  id="longitude"
+                  type="number"
+                  step="any"
+                  value={formData.longitude}
+                  onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                  className="w-full rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-white placeholder-gray-300 backdrop-blur-sm focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                  placeholder="Ej: -3.7038"
+                />
+              </div>
             </div>
           </div>
 
@@ -324,7 +357,6 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
               <option value="America/Chicago">America/Chicago</option>
               <option value="Asia/Tokyo">Asia/Tokyo</option>
               <option value="Australia/Sydney">Australia/Sydney</option>
-              {/* Add more as needed */}
             </select>
           </div>
 
@@ -383,6 +415,20 @@ export function WebcamEditor({ isOpen, onClose, onSave, webcam }: WebcamEditorPr
           </div>
         </form>
       </div>
+
+      {/* Location Picker Modal */}
+      {showLocationPicker && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-4xl h-[80vh] bg-white rounded-xl overflow-hidden shadow-2xl relative">
+            <LocationPicker
+              initialLatitude={formData.latitude !== '' ? Number(formData.latitude) : null}
+              initialLongitude={formData.longitude !== '' ? Number(formData.longitude) : null}
+              onLocationSelect={handleLocationSelect}
+              onClose={() => setShowLocationPicker(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
