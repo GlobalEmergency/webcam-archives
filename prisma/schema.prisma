@@ -1,29 +1,31 @@
 // Prisma schema for PostgreSQL
 generator client {
   provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  previewFeatures = ["driverAdapters", "postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [postgis()]
 }
 
 model Webcam {
-  id          String            @id @default(cuid())
-  externalId  String?           @map("external_id") // External identifier (e.g., camera number from source)
+  id          String   @id @default(cuid())
+  externalId  String?  @map("external_id") // External identifier (e.g., camera number from source)
   name        String
-  url         String            @unique
-  refreshRate Int               @default(900) @map("refresh_rate") // seconds
-  active      Boolean           @default(true)
-  sponsorName String?           @map("sponsor_name") // Optional sponsor/source name
-  sponsorUrl  String?           @map("sponsor_url") // Optional sponsor website URL
-  owner       String?           // Owner/operator of the camera
-  ownerUrl    String?           @map("owner_url") // Owner's website URL
-  timezone    String            @default("UTC")
-  ocrEnabled  Boolean           @default(false) @map("ocr_enabled")
-  latitude    Float?            // GPS latitude coordinate
-  longitude   Float?            // GPS longitude coordinate
-  createdAt   DateTime          @default(now()) @map("created_at")
+  url         String   @unique
+  refreshRate Int      @default(900) @map("refresh_rate") // seconds
+  active      Boolean  @default(true)
+  sponsorName String?  @map("sponsor_name") // Optional sponsor/source name
+  sponsorUrl  String?  @map("sponsor_url") // Optional sponsor website URL
+  owner       String? // Owner/operator of the camera
+  ownerUrl    String?  @map("owner_url") // Owner's website URL
+  timezone    String   @default("UTC")
+  ocrEnabled  Boolean  @default(false) @map("ocr_enabled")
+  latitude    Float? // GPS latitude coordinate
+  longitude   Float? // GPS longitude coordinate
+  location    Unsupported("geometry(Point, 4326)")?
+  createdAt   DateTime @default(now()) @map("created_at")
   snapshots   Snapshot[]
   dashboards  DashboardWebcam[]
 
@@ -35,6 +37,7 @@ model Webcam {
   @@index([owner], name: "idx_webcams_owner")
   // Index for geographic queries (bounding box searches)
   @@index([latitude, longitude], name: "idx_webcams_geo")
+  @@index([location], name: "idx_webcams_location", type: Gist)
   @@map("webcams")
 }
 
