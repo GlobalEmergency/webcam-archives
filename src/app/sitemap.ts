@@ -40,18 +40,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    // Fetch all webcams
+    // Fetch all active webcams
     const webcams = await prisma.webcam.findMany({
+      where: { active: true },
       select: {
         id: true,
-        updatedAt: true,
+        createdAt: true,
       },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: { createdAt: 'desc' },
     });
 
     const webcamPages: MetadataRoute.Sitemap = webcams.map((webcam) => ({
       url: `${baseUrl}/webcam/${webcam.id}`,
-      lastModified: webcam.updatedAt,
+      lastModified: webcam.createdAt,
       changeFrequency: 'daily',
       priority: 0.6,
     }));
