@@ -52,7 +52,11 @@ export class CaptureSnapshotUseCase {
     const compressedMetadata = await this.imageProcessor.getMetadata(compressedBuffer);
 
     // 2.5 Detect datetime (use original buffer for better OCR accuracy)
-    const detectedDatetime = await this.imageProcessor.detectDateTime(imageBuffer);
+    // Only call Google Vision API if ocrEnabled is true for this webcam
+    let detectedDatetime: string | null = null;
+    if (webcam.ocrEnabled) {
+      detectedDatetime = await this.imageProcessor.detectDateTime(imageBuffer);
+    }
 
     // 3. Store compressed image
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
