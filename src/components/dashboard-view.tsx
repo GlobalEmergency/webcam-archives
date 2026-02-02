@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Maximize } from 'lucide-react';
+import { Maximize, Pencil } from 'lucide-react';
+import Link from 'next/link';
 import { WebcamCard } from './webcam-card';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { FullscreenDashboard } from './fullscreen-dashboard';
 import { trackDashboardView } from '@/lib/analytics';
+import { useAuth } from '@/contexts/auth-context';
 
 interface DashboardWebcam {
   id: string;
@@ -56,6 +58,11 @@ interface DashboardViewProps {
 }
 
 export default function DashboardView({ dashboard }: DashboardViewProps) {
+  const { user } = useAuth();
+
+  // Check if current user is the owner
+  const isOwner = user?.id === dashboard.userId;
+
   // Track dashboard view
   useEffect(() => {
     trackDashboardView({
@@ -155,13 +162,24 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
               </p>
             </div>
 
-            <button
-              onClick={handleEnterFullscreen}
-              className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm transition-all hover:border-white/20 hover:bg-white/10"
-            >
-              <Maximize className="h-4 w-4 transition-transform group-hover:scale-110" />
-              Pantalla Completa
-            </button>
+            <div className="flex items-center gap-2">
+              {isOwner && (
+                <Link
+                  href={`/dashboards/${dashboard.id}/edit`}
+                  className="group flex items-center gap-2 rounded-lg border border-purple-500/30 bg-purple-500/10 px-4 py-2 text-sm font-medium text-purple-300 backdrop-blur-sm transition-all hover:border-purple-500/50 hover:bg-purple-500/20"
+                >
+                  <Pencil className="h-4 w-4 transition-transform group-hover:scale-110" />
+                  Editar
+                </Link>
+              )}
+              <button
+                onClick={handleEnterFullscreen}
+                className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm transition-all hover:border-white/20 hover:bg-white/10"
+              >
+                <Maximize className="h-4 w-4 transition-transform group-hover:scale-110" />
+                Pantalla Completa
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -195,11 +213,7 @@ export default function DashboardView({ dashboard }: DashboardViewProps) {
               return (
                 <div
                   key={dashboardWebcam.id}
-                  className="transition-transform hover:scale-[1.02]"
-                  style={{
-                    gridColumn: `span ${Math.min(dashboardWebcam.gridW, 3)}`,
-                    gridRow: `span ${dashboardWebcam.gridH}`,
-                  }}
+                  className="aspect-square transition-transform hover:scale-[1.02]"
                 >
                   <WebcamCard webcam={webcam} showAdminButtons={false} />
                 </div>

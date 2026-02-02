@@ -11,7 +11,15 @@
       "Bash(DATABASE_URL=\"postgresql://root:toor@localhost:5555/temporal_equinox?schema=public\" npx tsx:*)",
       "Bash(npx tsc:*)",
       "Bash(npm run build:*)",
-      "Bash(npm run lint:*)"
+      "Bash(npm run lint:*)",
+      "Bash(npm run format:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(timeout 15 npm run dev)",
+      "Bash(node -e:*)",
+      "Bash(ls:*)",
+      "Bash(curl:*)"
     ]
   }
 }

@@ -226,26 +226,32 @@ export default function MyDashboards() {
                     </div>
 
                     {/* Actions */}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-4 gap-2">
                       <Link
                         href={`/dashboards/${dashboard.slug}`}
                         className="rounded bg-blue-600 px-3 py-2 text-center text-sm font-medium transition-colors hover:bg-blue-700"
                       >
-                        View
+                        Ver
+                      </Link>
+                      <Link
+                        href={`/dashboards/${dashboard.id}/edit`}
+                        className="rounded bg-purple-600 px-3 py-2 text-center text-sm font-medium transition-colors hover:bg-purple-700"
+                      >
+                        Editar
                       </Link>
                       <button
                         onClick={() => copyDashboardUrl(dashboard.slug)}
                         className="rounded bg-green-600 px-3 py-2 text-sm font-medium transition-colors hover:bg-green-700"
-                        title="Copy dashboard URL"
+                        title="Copiar URL del dashboard"
                       >
-                        Share
+                        Copiar
                       </button>
                       <button
                         onClick={() => deleteDashboard(dashboard.id)}
                         disabled={deletingId === dashboard.id}
                         className="rounded bg-red-600 px-3 py-2 text-sm font-medium transition-colors hover:bg-red-700 disabled:opacity-50"
                       >
-                        {deletingId === dashboard.id ? '...' : 'Delete'}
+                        {deletingId === dashboard.id ? '...' : 'Borrar'}
                       </button>
                     </div>
 

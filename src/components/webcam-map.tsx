@@ -12,6 +12,15 @@ interface WebcamMapProps {
   initialCenter?: [number, number];
   initialZoom?: number;
   className?: string;
+  /** When true, clicking a marker toggles selection instead of opening popup */
+  selectionMode?: boolean;
+  /** Callback for toggling selection in selection mode */
+  onToggleSelection?: (
+    webcamId: string,
+    webcamData: { name: string; latitude: number; longitude: number }
+  ) => void;
+  /** Programmatically center the map on these coordinates */
+  centerTarget?: { lat: number; lng: number; zoom?: number } | null;
 }
 
 const DEFAULT_CENTER: [number, number] = [40.4168, -3.7038]; // Madrid, Spain
@@ -28,6 +37,9 @@ export function WebcamMap({
   initialCenter = DEFAULT_CENTER,
   initialZoom = DEFAULT_ZOOM,
   className = '',
+  selectionMode = false,
+  onToggleSelection,
+  centerTarget,
 }: WebcamMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -81,6 +93,13 @@ export function WebcamMap({
       setMap(null);
     };
   }, [initialCenter, initialZoom]);
+
+  // Center map when centerTarget changes
+  useEffect(() => {
+    if (!map || !centerTarget) return;
+
+    map.setView([centerTarget.lat, centerTarget.lng], centerTarget.zoom || 14, { animate: true });
+  }, [map, centerTarget]);
 
   // Fetch and update markers when map moves
   useEffect(() => {
@@ -217,13 +236,23 @@ export function WebcamMap({
               </div>
             `;
 
-            marker.bindPopup(popupContent, {
-              maxWidth: 250,
-              className: 'webcam-popup-container',
-            });
+            // Only bind popup if not in selection mode
+            if (!selectionMode) {
+              marker.bindPopup(popupContent, {
+                maxWidth: 250,
+                className: 'webcam-popup-container',
+              });
+            }
 
             marker.on('click', () => {
-              if (onWebcamSelect) {
+              if (selectionMode && onToggleSelection) {
+                // In selection mode, toggle selection without opening popup
+                onToggleSelection(point.id, {
+                  name: point.webcam.name,
+                  latitude: point.latitude,
+                  longitude: point.longitude,
+                });
+              } else if (onWebcamSelect) {
                 onWebcamSelect(point.id);
               }
             });
@@ -258,7 +287,7 @@ export function WebcamMap({
       }
       abortController.abort();
     };
-  }, [map, onWebcamSelect, onWebcamClick, selectedWebcamIds]);
+  }, [map, onWebcamSelect, onWebcamClick, selectedWebcamIds, selectionMode, onToggleSelection]);
 
   return (
     <div className={`relative ${className}`}>

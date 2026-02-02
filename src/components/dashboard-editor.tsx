@@ -1,20 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
-import Image from 'next/image';
-import { WebcamBrowser } from '@/components/webcam-browser';
+import { HybridWebcamSelector } from '@/components/dashboard/hybrid-webcam-selector';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 
 interface Webcam {
   id: string;
   name: string;
-  url: string;
-  snapshots: Array<{
+  url?: string;
+  snapshots?: Array<{
     s3Url: string;
   }>;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface DashboardWebcam {
@@ -26,14 +27,57 @@ interface DashboardWebcam {
   gridH: number;
 }
 
-export default function DashboardEditor() {
+interface ExistingDashboard {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  isPublic: boolean;
+  webcams: Array<{
+    webcamId: string;
+    position: number;
+    gridX: number;
+    gridY: number;
+    gridW: number;
+    gridH: number;
+    webcam: Webcam;
+  }>;
+}
+
+interface DashboardEditorProps {
+  /** If provided, the editor is in edit mode */
+  existingDashboard?: ExistingDashboard;
+}
+
+export default function DashboardEditor({ existingDashboard }: DashboardEditorProps = {}) {
+  const isEditMode = !!existingDashboard;
   const router = useRouter();
   const { user, token, isLoading: authLoading } = useAuth();
 
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [availableWebcams, setAvailableWebcams] = useState<Webcam[]>([]);
-  const [selectedWebcams, setSelectedWebcams] = useState<DashboardWebcam[]>([]);
+  const [title, setTitle] = useState(existingDashboard?.title || '');
+  const [description, setDescription] = useState(existingDashboard?.description || '');
+  const [isPublic, setIsPublic] = useState(existingDashboard?.isPublic ?? true);
+  const [availableWebcams, setAvailableWebcams] = useState<Webcam[]>(() => {
+    // Initialize with webcams from existing dashboard if in edit mode
+    if (existingDashboard?.webcams) {
+      return existingDashboard.webcams.map((dw) => dw.webcam);
+    }
+    return [];
+  });
+  const [selectedWebcams, setSelectedWebcams] = useState<DashboardWebcam[]>(() => {
+    // Initialize with existing selections if in edit mode
+    if (existingDashboard?.webcams) {
+      return existingDashboard.webcams.map((dw) => ({
+        webcamId: dw.webcamId,
+        position: dw.position,
+        gridX: dw.gridX,
+        gridY: dw.gridY,
+        gridW: dw.gridW,
+        gridH: dw.gridH,
+      }));
+    }
+    return [];
+  });
   const [, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +89,14 @@ export default function DashboardEditor() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    fetchWebcams();
-  }, []);
+    // In edit mode, we already have webcams from the dashboard
+    // Only fetch additional webcams if user searches/adds new ones via the map
+    if (!isEditMode) {
+      fetchWebcams();
+    } else {
+      setLoading(false);
+    }
+  }, [isEditMode]);
 
   const fetchWebcams = async () => {
     try {
@@ -57,8 +107,20 @@ export default function DashboardEditor() {
         throw new Error('Failed to fetch webcams');
       }
 
-      const data = await response.json();
-      setAvailableWebcams(data);
+      const result = await response.json();
+      // API returns { data: [...], pagination: {...} }
+      const webcams = Array.isArray(result) ? result : result.data || [];
+
+      // In edit mode, merge with existing webcams (don't overwrite)
+      if (isEditMode) {
+        setAvailableWebcams((prev) => {
+          const existingIds = new Set(prev.map((w) => w.id));
+          const newWebcams = webcams.filter((w: Webcam) => !existingIds.has(w.id));
+          return [...prev, ...newWebcams];
+        });
+      } else {
+        setAvailableWebcams(webcams);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -66,64 +128,22 @@ export default function DashboardEditor() {
     }
   };
 
-  const addWebcam = (webcamId: string) => {
-    // Check if already added
-    if (selectedWebcams.some((w) => w.webcamId === webcamId)) {
-      return;
-    }
+  const handleWebcamsChange = useCallback((webcams: DashboardWebcam[]) => {
+    setSelectedWebcams(webcams);
+  }, []);
 
-    const newWebcam: DashboardWebcam = {
-      webcamId,
-      position: selectedWebcams.length,
-      gridX: 0,
-      gridY: 0,
-      gridW: 1,
-      gridH: 1,
-    };
-
-    setSelectedWebcams([...selectedWebcams, newWebcam]);
-  };
-
-  const removeWebcam = (webcamId: string) => {
-    setSelectedWebcams(
-      selectedWebcams
-        .filter((w) => w.webcamId !== webcamId)
-        .map((w, index) => ({ ...w, position: index }))
-    );
-  };
-
-  const moveUp = (index: number) => {
-    if (index === 0) return;
-
-    const newWebcams = [...selectedWebcams];
-    [newWebcams[index - 1], newWebcams[index]] = [newWebcams[index], newWebcams[index - 1]];
-
-    setSelectedWebcams(newWebcams.map((w, i) => ({ ...w, position: i })));
-  };
-
-  const moveDown = (index: number) => {
-    if (index === selectedWebcams.length - 1) return;
-
-    const newWebcams = [...selectedWebcams];
-    [newWebcams[index], newWebcams[index + 1]] = [newWebcams[index + 1], newWebcams[index]];
-
-    setSelectedWebcams(newWebcams.map((w, i) => ({ ...w, position: i })));
-  };
-
-  const updateWebcamGrid = (webcamId: string, field: 'gridW' | 'gridH', value: number) => {
-    setSelectedWebcams(
-      selectedWebcams.map((w) => (w.webcamId === webcamId ? { ...w, [field]: value } : w))
-    );
-  };
+  const handleAvailableWebcamsUpdate = useCallback((webcams: Webcam[]) => {
+    setAvailableWebcams(webcams);
+  }, []);
 
   const saveDashboard = async () => {
     if (!title.trim()) {
-      setError('Please enter a dashboard title');
+      setError('Por favor introduce un título para el dashboard');
       return;
     }
 
     if (selectedWebcams.length === 0) {
-      setError('Please add at least one webcam to the dashboard');
+      setError('Por favor añade al menos una webcam al dashboard');
       return;
     }
 
@@ -131,8 +151,11 @@ export default function DashboardEditor() {
       setSaving(true);
       setError(null);
 
-      const response = await fetch('/api/dashboards', {
-        method: 'POST',
+      const url = isEditMode ? `/api/dashboards/${existingDashboard!.id}` : '/api/dashboards';
+      const method = isEditMode ? 'PATCH' : 'POST';
+
+      const response = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
@@ -140,13 +163,16 @@ export default function DashboardEditor() {
         body: JSON.stringify({
           title,
           description: description || undefined,
+          isPublic,
           webcams: selectedWebcams,
         }),
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create dashboard');
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error || `Failed to ${isEditMode ? 'update' : 'create'} dashboard`
+        );
       }
 
       const dashboard = await response.json();
@@ -175,223 +201,101 @@ export default function DashboardEditor() {
         <div className="container mx-auto px-4 py-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-white">Create Dashboard</h1>
-              <p className="mt-2 text-slate-300">Design your custom webcam dashboard</p>
+              <h1 className="text-3xl font-bold text-white">
+                {isEditMode ? 'Editar Dashboard' : 'Crear Dashboard'}
+              </h1>
+              <p className="mt-2 text-slate-300">
+                {isEditMode
+                  ? 'Modifica tu dashboard personalizado'
+                  : 'Diseña tu dashboard de webcams personalizado'}
+              </p>
             </div>
             <button
               onClick={() => router.back()}
               className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"
             >
-              Cancel
+              Cancelar
             </button>
           </div>
         </div>
       </div>
 
       <main className="container mx-auto px-4 py-8">
-        <div className="grid gap-8 lg:grid-cols-2">
-          {/* Left Column - Dashboard Settings */}
-          <div className="space-y-6">
-            <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-              <h2 className="mb-4 text-xl font-semibold">Dashboard Settings</h2>
-
-              {error && (
-                <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
-                  {error}
-                </div>
-              )}
-
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-2 block text-sm font-medium">Title *</label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="My Webcam Dashboard"
-                    className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                    maxLength={200}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium">Description</label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe your dashboard..."
-                    rows={3}
-                    className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                    maxLength={1000}
-                  />
-                </div>
+        <div className="space-y-6">
+          {/* Dashboard Settings - Compact Header */}
+          <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
+            {error && (
+              <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
+                {error}
               </div>
-            </div>
+            )}
 
-            {/* Available Webcams */}
-            <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-              <h2 className="mb-4 text-xl font-semibold">Select Webcams</h2>
+            <div className="grid gap-4 md:grid-cols-3">
+              <div>
+                <label className="mb-2 block text-sm font-medium">Título *</label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Mi Dashboard de Webcams"
+                  className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-white placeholder-slate-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                  maxLength={200}
+                />
+              </div>
 
-              <WebcamBrowser
-                mode="select"
-                selectedIds={selectedWebcams.map((w) => w.webcamId)}
-                onSelectionChange={(ids: string[]) => {
-                  // Handle selection changes
-                  // 1. Find newly added IDs
-                  const currentIds = selectedWebcams.map((w) => w.webcamId);
-                  const addedIds = ids.filter((id) => !currentIds.includes(id));
-                  const removedIds = currentIds.filter((id) => !ids.includes(id));
+              <div>
+                <label className="mb-2 block text-sm font-medium">Descripción</label>
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Descripción opcional..."
+                  className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-white placeholder-slate-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                  maxLength={1000}
+                />
+              </div>
 
-                  // Add new webcams
-                  addedIds.forEach((id) => addWebcam(id));
-
-                  // Remove unchecked webcams
-                  removedIds.forEach((id) => removeWebcam(id));
-                }}
-                defaultViewMode="grid"
-                className="h-[600px]"
-              />
+              <div>
+                <label className="mb-2 block text-sm font-medium">Visibilidad</label>
+                <select
+                  value={isPublic ? 'public' : 'private'}
+                  onChange={(e) => setIsPublic(e.target.value === 'public')}
+                  className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-white focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                >
+                  <option value="public" className="bg-gray-800">
+                    Público
+                  </option>
+                  <option value="private" className="bg-gray-800">
+                    Privado
+                  </option>
+                </select>
+              </div>
             </div>
           </div>
 
-          {/* Right Column - Selected Webcams */}
-          <div className="space-y-6">
-            <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-              <h2 className="mb-4 text-xl font-semibold">
-                Selected Webcams ({selectedWebcams.length})
-              </h2>
+          {/* Hybrid Webcam Selector */}
+          <HybridWebcamSelector
+            selectedWebcams={selectedWebcams}
+            availableWebcams={availableWebcams}
+            onWebcamsChange={handleWebcamsChange}
+            onAvailableWebcamsUpdate={handleAvailableWebcamsUpdate}
+          />
 
-              {selectedWebcams.length === 0 ? (
-                <p className="py-8 text-center text-slate-400">
-                  No webcams selected. Add webcams from the left panel.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {selectedWebcams.map((dashboardWebcam, index) => {
-                    const webcam = availableWebcams.find((w) => w.id === dashboardWebcam.webcamId);
-
-                    if (!webcam) return null;
-
-                    return (
-                      <div
-                        key={dashboardWebcam.webcamId}
-                        className="rounded-lg border border-white/10 bg-white/5 p-4"
-                      >
-                        <div className="mb-3 flex items-center justify-between">
-                          <span className="font-medium">{webcam.name}</span>
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => moveUp(index)}
-                              disabled={index === 0}
-                              className="rounded px-2 py-1 text-sm disabled:opacity-30"
-                              title="Move up"
-                            >
-                              ↑
-                            </button>
-                            <button
-                              onClick={() => moveDown(index)}
-                              disabled={index === selectedWebcams.length - 1}
-                              className="rounded px-2 py-1 text-sm disabled:opacity-30"
-                              title="Move down"
-                            >
-                              ↓
-                            </button>
-                            <button
-                              onClick={() => removeWebcam(webcam.id)}
-                              className="rounded bg-red-600 px-2 py-1 text-sm hover:bg-red-700"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="mb-1 block text-xs text-slate-400">Width</label>
-                            <select
-                              value={dashboardWebcam.gridW}
-                              onChange={(e) =>
-                                updateWebcamGrid(webcam.id, 'gridW', parseInt(e.target.value))
-                              }
-                              className="w-full rounded border border-white/10 bg-white/5 px-2 py-1 text-sm"
-                            >
-                              {[1, 2, 3].map((val) => (
-                                <option key={val} value={val}>
-                                  {val} {val === 1 ? 'column' : 'columns'}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-xs text-slate-400">Height</label>
-                            <select
-                              value={dashboardWebcam.gridH}
-                              onChange={(e) =>
-                                updateWebcamGrid(webcam.id, 'gridH', parseInt(e.target.value))
-                              }
-                              className="w-full rounded border border-white/10 bg-white/5 px-2 py-1 text-sm"
-                            >
-                              {[1, 2].map((val) => (
-                                <option key={val} value={val}>
-                                  {val} {val === 1 ? 'row' : 'rows'}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Save Button */}
+          {/* Save Button */}
+          <div className="flex justify-end">
             <button
               onClick={saveDashboard}
-              disabled={saving || selectedWebcams.length === 0}
-              className="w-full rounded-lg bg-blue-600 px-6 py-3 font-medium transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={saving || selectedWebcams.length === 0 || !title.trim()}
+              className="rounded-lg bg-purple-600 px-8 py-3 font-medium transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving ? 'Creating Dashboard...' : 'Create Dashboard'}
+              {saving
+                ? isEditMode
+                  ? 'Guardando cambios...'
+                  : 'Creando Dashboard...'
+                : isEditMode
+                  ? 'Guardar Cambios'
+                  : 'Crear Dashboard'}
             </button>
-
-            {/* Preview */}
-            {selectedWebcams.length > 0 && (
-              <div className="rounded-lg border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-                <h3 className="mb-4 text-lg font-semibold">Preview</h3>
-                <div className="grid gap-3 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                  {selectedWebcams.map((dashboardWebcam) => {
-                    const webcam = availableWebcams.find((w) => w.id === dashboardWebcam.webcamId);
-
-                    if (!webcam || !webcam.snapshots[0]) return null;
-
-                    return (
-                      <div
-                        key={dashboardWebcam.webcamId}
-                        className="overflow-hidden rounded-lg border border-white/10"
-                        style={{
-                          gridColumn: `span ${dashboardWebcam.gridW}`,
-                          gridRow: `span ${dashboardWebcam.gridH}`,
-                        }}
-                      >
-                        <div className="relative aspect-video">
-                          <Image
-                            src={webcam.snapshots[0].s3Url}
-                            alt={webcam.name}
-                            fill
-                            className="object-cover"
-                            unoptimized
-                          />
-                        </div>
-                        <div className="bg-black/40 p-2">
-                          <p className="text-xs font-medium">{webcam.name}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </main>

@@ -20,6 +20,10 @@ import {
 interface FullscreenDashboardProps {
   webcams: Array<{
     id: string; // DashboardWebcam ID
+    gridX: number;
+    gridY: number;
+    gridW: number;
+    gridH: number;
     webcam: {
       id: string; // Real Webcam ID
       name: string;
@@ -58,35 +62,28 @@ export function FullscreenDashboard({ webcams, onClose }: FullscreenDashboardPro
     return () => clearTimeout(timer);
   }, [isLive]);
 
-  // Determine optimal grid size based on webcam count
+  // Calculate grid dimensions from saved gridX/Y/W/H values
   useEffect(() => {
-    const count = webcams.length;
-    if (count <= 1) {
+    if (webcams.length === 0) {
       setColumns(1);
       setRows(1);
-    } else if (count <= 2) {
-      setColumns(2);
-      setRows(1);
-    } else if (count <= 4) {
-      setColumns(2);
-      setRows(2);
-    } else if (count <= 6) {
-      setColumns(3);
-      setRows(2);
-    } else if (count <= 9) {
-      setColumns(3);
-      setRows(3);
-    } else if (count <= 12) {
-      setColumns(4);
-      setRows(3);
-    } else if (count <= 16) {
-      setColumns(4);
-      setRows(4);
-    } else {
-      setColumns(5);
-      setRows(Math.ceil(count / 5));
+      return;
     }
-  }, [webcams.length]);
+
+    // Find the maximum column and row needed based on position + size
+    let maxCol = 1;
+    let maxRow = 1;
+
+    webcams.forEach((w) => {
+      const rightEdge = w.gridX + w.gridW;
+      const bottomEdge = w.gridY + w.gridH;
+      if (rightEdge > maxCol) maxCol = rightEdge;
+      if (bottomEdge > maxRow) maxRow = bottomEdge;
+    });
+
+    setColumns(maxCol);
+    setRows(maxRow);
+  }, [webcams]);
 
   // Auto-refresh every 30 seconds (ONLY IF LIVE)
   useEffect(() => {
@@ -305,7 +302,14 @@ export function FullscreenDashboard({ webcams, onClose }: FullscreenDashboardPro
           }
 
           return (
-            <div key={item.id} className="group relative h-full w-full overflow-hidden bg-gray-900">
+            <div
+              key={item.id}
+              className="group relative h-full w-full overflow-hidden bg-gray-900"
+              style={{
+                gridColumn: `${item.gridX + 1} / span ${item.gridW}`,
+                gridRow: `${item.gridY + 1} / span ${item.gridH}`,
+              }}
+            >
               {isLoadingHistory && !isLive && (
                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 backdrop-blur-sm">
                   <Loader2 className="h-8 w-8 animate-spin text-white" />

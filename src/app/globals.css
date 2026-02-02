@@ -138,3 +138,130 @@
     @apply border border-white/10 bg-black/20 backdrop-blur-md;
   }
 }
+
+/* React Grid Layout Custom Styles */
+.grid-editor-container {
+  min-height: 300px;
+}
+
+.react-grid-layout {
+  position: relative;
+}
+
+.react-grid-item {
+  transition: all 200ms ease;
+  transition-property: left, top;
+}
+
+.react-grid-item.cssTransforms {
+  transition-property: transform;
+}
+
+.react-grid-item.resizing {
+  z-index: 100;
+  opacity: 0.9;
+}
+
+.react-grid-item.react-draggable-dragging {
+  z-index: 100;
+  opacity: 0.9;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.react-grid-item.dropping {
+  visibility: hidden;
+}
+
+/* Placeholder while dragging */
+.react-grid-item.react-grid-placeholder {
+  background: rgba(139, 92, 246, 0.3);
+  border: 2px dashed rgba(139, 92, 246, 0.6);
+  border-radius: 8px;
+  opacity: 1;
+  transition-duration: 100ms;
+  z-index: 2;
+}
+
+/* Resize handles */
+.react-grid-item > .react-resizable-handle {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background: transparent;
+}
+
+.react-grid-item > .react-resizable-handle::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(255, 255, 255, 0.4);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.4);
+  transition: border-color 0.2s ease;
+}
+
+.react-grid-item:hover > .react-resizable-handle::after {
+  border-color: rgba(139, 92, 246, 0.8);
+}
+
+.react-grid-item > .react-resizable-handle.react-resizable-handle-se {
+  cursor: se-resize;
+  right: 0;
+  bottom: 0;
+}
+
+.react-grid-item > .react-resizable-handle.react-resizable-handle-sw {
+  cursor: sw-resize;
+  left: 0;
+  bottom: 0;
+}
+
+.react-grid-item > .react-resizable-handle.react-resizable-handle-sw::after {
+  right: auto;
+  left: 3px;
+  border-right: none;
+  border-left: 2px solid rgba(255, 255, 255, 0.4);
+}
+
+.react-grid-item > .react-resizable-handle.react-resizable-handle-nw {
+  cursor: nw-resize;
+  left: 0;
+  top: 0;
+}
+
+.react-grid-item > .react-resizable-handle.react-resizable-handle-nw::after {
+  right: auto;
+  bottom: auto;
+  left: 3px;
+  top: 3px;
+  border-right: none;
+  border-bottom: none;
+  border-left: 2px solid rgba(255, 255, 255, 0.4);
+  border-top: 2px solid rgba(255, 255, 255, 0.4);
+}
+
+.react-grid-item > .react-resizable-handle.react-resizable-handle-ne {
+  cursor: ne-resize;
+  right: 0;
+  top: 0;
+}
+
+.react-grid-item > .react-resizable-handle.react-resizable-handle-ne::after {
+  bottom: auto;
+  top: 3px;
+  border-bottom: none;
+  border-top: 2px solid rgba(255, 255, 255, 0.4);
+}
+
+/* Drag handle cursor */
+.grid-item-drag-handle {
+  cursor: grab;
+  height: 100%;
+  width: 100%;
+}
+
+.grid-item-drag-handle:active {
+  cursor: grabbing;
+}
