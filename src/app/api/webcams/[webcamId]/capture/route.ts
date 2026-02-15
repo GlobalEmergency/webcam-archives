@@ -8,6 +8,8 @@ import { getSignedS3Url } from '../../../../../../lib/s3';
 import { schemas } from '../../../../../../lib/middleware';
 import { requireAdmin } from '../../../../../../lib/auth-middleware';
 
+export const maxDuration = 30;
+
 // Dependency Injection following SOLID principles
 const webcamRepository = new WebcamRepository();
 const captureSnapshotUseCase = new CaptureSnapshotUseCase(

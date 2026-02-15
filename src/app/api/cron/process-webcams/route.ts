@@ -7,6 +7,9 @@ import { webcamFetcher } from '../../../../../lib/fetchers/WebcamFetcher';
 import { CaptureSnapshotUseCase } from '../../../../../lib/use-cases/CaptureSnapshotUseCase';
 import { ProcessAllWebcamsUseCase } from '../../../../../lib/use-cases/ProcessAllWebcamsUseCase';
 
+// Allow up to 60 seconds for the cron job to process all webcams
+export const maxDuration = 60;
+
 // Dependency Injection following SOLID principles
 const captureSnapshotUseCase = new CaptureSnapshotUseCase(
   webcamRepository,

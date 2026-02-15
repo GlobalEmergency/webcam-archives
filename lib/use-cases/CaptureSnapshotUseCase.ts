@@ -19,9 +19,7 @@ export class CaptureSnapshotUseCase {
       throw new Error(`Webcam ${webcamId} not found`);
     }
 
-    if (process.env.NODE_ENV === 'development') {
-      console.log(`📸 Capturing snapshot for webcam: ${webcam.name} (${webcam.id})`);
-    }
+    console.log(`📸 Capturing snapshot for webcam: ${webcam.name} (${webcam.id})`);
 
     // 1. Fetch
     const imageBuffer = await this.webcamFetcher.fetchImage(webcam.url);
@@ -35,10 +33,8 @@ export class CaptureSnapshotUseCase {
     // 2.2 Check for duplicates
     const lastSnapshot = await this.webcamRepository.findLatestSnapshot(webcam.id);
     if (lastSnapshot && lastSnapshot.imageHash === imageHash) {
-      if (process.env.NODE_ENV === 'development') {
-        console.log(`Snapshot for webcam ${webcam.name} is a duplicate. Skipping.`);
-      }
-      return null; // Or indicate duplicate in some way
+      console.log(`⏭️ Snapshot for webcam ${webcam.name} is a duplicate. Skipping.`);
+      return null;
     }
 
     // 2.3 Compress image before upload
@@ -51,11 +47,15 @@ export class CaptureSnapshotUseCase {
     // 2.4 Get compressed metadata
     const compressedMetadata = await this.imageProcessor.getMetadata(compressedBuffer);
 
-    // 2.5 Detect datetime (use original buffer for better OCR accuracy)
-    // Only call Google Vision API if ocrEnabled is true for this webcam
+    // 2.5 Detect datetime
+    // If OCR is enabled, use Google Vision API to detect the date in the image.
+    // Otherwise, use the current capture time.
     let detectedDatetime: string | null = null;
     if (webcam.ocrEnabled) {
       detectedDatetime = await this.imageProcessor.detectDateTime(imageBuffer);
+    }
+    if (!detectedDatetime) {
+      detectedDatetime = new Date().toISOString();
     }
 
     // 3. Store compressed image
@@ -64,7 +64,7 @@ export class CaptureSnapshotUseCase {
     const s3Url = await this.imageStorage.upload(compressedBuffer, s3Key, 'image/jpeg');
 
     // 4. Save to DB with compressed image metadata
-    return await this.webcamRepository.saveSnapshot({
+    const snapshot = await this.webcamRepository.saveSnapshot({
       webcamId: webcam.id,
       s3Key,
       s3Url,
@@ -74,5 +74,8 @@ export class CaptureSnapshotUseCase {
       height: compressedMetadata.height,
       imageHash,
     });
+
+    console.log(`✅ Saved snapshot for ${webcam.name}: ${s3Key} (${compressedMetadata.size} bytes)`);
+    return snapshot;
   }
 }
