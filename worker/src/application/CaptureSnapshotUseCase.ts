@@ -30,10 +30,7 @@ export class CaptureSnapshotUseCase {
 
       const compressed = await this.processor.compress(imageBuffer);
 
-      const detectedDatetime = await this.resolveDateTime(
-        webcam,
-        imageBuffer
-      );
+      const detectedDatetime = await this.resolveDateTime(webcam, imageBuffer);
 
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
       const s3Key = `webcams/${webcam.id}/${timestamp}.jpg`;
@@ -57,15 +54,9 @@ export class CaptureSnapshotUseCase {
     }
   }
 
-  private async resolveDateTime(
-    webcam: Webcam,
-    imageBuffer: Buffer
-  ): Promise<string> {
+  private async resolveDateTime(webcam: Webcam, imageBuffer: Buffer): Promise<string> {
     if (webcam.ocrEnabled && this.dateTimeDetector) {
-      const detected = await this.dateTimeDetector.detect(
-        imageBuffer,
-        webcam.timezone
-      );
+      const detected = await this.dateTimeDetector.detect(imageBuffer, webcam.timezone);
       if (detected) return detected;
     }
     return new Date().toISOString();

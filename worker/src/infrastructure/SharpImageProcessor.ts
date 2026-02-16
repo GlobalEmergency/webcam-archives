@@ -17,9 +17,7 @@ export class SharpImageProcessor implements IImageProcessor {
       });
     }
 
-    const data = await pipeline
-      .jpeg({ quality: 85, progressive: true, mozjpeg: true })
-      .toBuffer();
+    const data = await pipeline.jpeg({ quality: 85, progressive: true, mozjpeg: true }).toBuffer();
 
     const outMeta = await sharp(data).metadata();
     return { data, width: outMeta.width!, height: outMeta.height! };

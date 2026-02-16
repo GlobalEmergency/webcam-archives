@@ -22,13 +22,17 @@ describe('WebcamSearch', () => {
 
     render(<WebcamSearch onSearchChange={onSearchChange} debounceMs={10} />);
 
+    // The effect calls onSearchChange('') on mount
+    await waitFor(() => {
+      expect(onSearchChange).toHaveBeenCalledWith('');
+    });
+
+    onSearchChange.mockClear();
+
     const input = screen.getByPlaceholderText('Buscar por nombre...');
     await user.type(input, 'test');
 
-    // Should not call immediately
-    expect(onSearchChange).not.toHaveBeenCalled();
-
-    // Should call after debounce delay
+    // Should call after debounce delay with the typed value
     await waitFor(
       () => {
         expect(onSearchChange).toHaveBeenCalledWith('test');

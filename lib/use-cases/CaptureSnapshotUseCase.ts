@@ -75,7 +75,9 @@ export class CaptureSnapshotUseCase {
       imageHash,
     });
 
-    console.log(`✅ Saved snapshot for ${webcam.name}: ${s3Key} (${compressedMetadata.size} bytes)`);
+    console.log(
+      `✅ Saved snapshot for ${webcam.name}: ${s3Key} (${compressedMetadata.size} bytes)`
+    );
     return snapshot;
   }
 }

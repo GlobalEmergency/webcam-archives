@@ -122,10 +122,7 @@ describe('CaptureSnapshotUseCase', () => {
     const webcam = createWebcam({ ocrEnabled: true, timezone: 'Europe/Madrid' });
     await useCase.execute(webcam);
 
-    expect(detector.detect).toHaveBeenCalledWith(
-      expect.any(Buffer),
-      'Europe/Madrid'
-    );
+    expect(detector.detect).toHaveBeenCalledWith(expect.any(Buffer), 'Europe/Madrid');
 
     const savedData = vi.mocked(repository.saveSnapshot).mock.calls[0][0];
     expect(savedData.detectedDatetime).toBe('2026-02-15T12:00:00.000Z');
@@ -143,9 +140,7 @@ describe('CaptureSnapshotUseCase', () => {
   });
 
   it('works without a date detector (null)', async () => {
-    const useCaseNoOcr = new CaptureSnapshotUseCase(
-      repository, fetcher, storage, processor, null
-    );
+    const useCaseNoOcr = new CaptureSnapshotUseCase(repository, fetcher, storage, processor, null);
     const webcam = createWebcam({ ocrEnabled: true });
 
     const result = await useCaseNoOcr.execute(webcam);

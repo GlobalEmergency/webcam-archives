@@ -24,15 +24,17 @@ export class GoogleVisionDateTimeDetector implements IDateTimeDetector {
         }
       );
 
-      const data: any = await response.json();
+      const data: {
+        error?: Record<string, unknown>;
+        responses?: { textAnnotations?: { description?: string }[] }[];
+      } = await response.json();
 
       if (data.error) {
         console.error('Vision API Error:', JSON.stringify(data.error, null, 2));
         return null;
       }
 
-      const detectedText =
-        data.responses?.[0]?.textAnnotations?.[0]?.description || '';
+      const detectedText = data.responses?.[0]?.textAnnotations?.[0]?.description || '';
       return parseDateFromText(detectedText, timezone);
     } catch (error) {
       console.error('Error detecting datetime:', error);
@@ -41,14 +43,11 @@ export class GoogleVisionDateTimeDetector implements IDateTimeDetector {
   }
 }
 
-export function parseDateFromText(
-  text: string,
-  timezone: string = 'UTC'
-): string | null {
+export function parseDateFromText(text: string, timezone: string = 'UTC'): string | null {
   if (!text) return null;
 
-  const isoDateRegex = /(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/;
-  const euDateRegex = /(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.,\s]+(\d{2,4})/;
+  const isoDateRegex = /(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})/;
+  const euDateRegex = /(\d{1,2})[/\-.](\d{1,2})[/\-.,\s]+(\d{2,4})/;
   const timeRegex = /(\d{1,2}):(\d{2})(?::(\d{2}))?/;
 
   let datePart: { y: number; m: number; d: number } | null = null;

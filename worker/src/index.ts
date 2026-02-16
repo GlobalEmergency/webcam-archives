@@ -7,7 +7,10 @@ import { HttpImageFetcher } from './infrastructure/HttpImageFetcher.js';
 import { SharpImageProcessor } from './infrastructure/SharpImageProcessor.js';
 import { GoogleVisionDateTimeDetector } from './infrastructure/GoogleVisionDateTimeDetector.js';
 import { CaptureSnapshotUseCase } from './application/CaptureSnapshotUseCase.js';
-import { ProcessWebcamBatchUseCase, ProcessingStats } from './application/ProcessWebcamBatchUseCase.js';
+import {
+  ProcessWebcamBatchUseCase,
+  ProcessingStats,
+} from './application/ProcessWebcamBatchUseCase.js';
 
 // ── Composition Root ──────────────────────────────────────────────
 

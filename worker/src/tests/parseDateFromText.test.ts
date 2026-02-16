@@ -61,7 +61,7 @@ describe('parseDateFromText', () => {
   });
 
   it('returns null for null-ish input', () => {
-    expect(parseDateFromText(null as any)).toBeNull();
+    expect(parseDateFromText(null as unknown as string)).toBeNull();
   });
 
   it('respects timezone parameter', () => {

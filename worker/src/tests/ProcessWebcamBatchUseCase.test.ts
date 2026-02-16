@@ -60,7 +60,7 @@ describe('ProcessWebcamBatchUseCase', () => {
     const recentDate = new Date(); // Just now
     const webcams = [
       createWebcam('1', recentDate, 900), // captured just now, refresh=15min → skip
-      createWebcam('2', null),             // never captured → process
+      createWebcam('2', null), // never captured → process
     ];
     vi.mocked(repository.findActiveBatch).mockResolvedValueOnce(webcams);
 
@@ -73,7 +73,7 @@ describe('ProcessWebcamBatchUseCase', () => {
 
   it('processes webcams past their refresh rate', async () => {
     const oldDate = new Date(Date.now() - 1000 * 1000); // 1000 seconds ago
-    const webcams = [createWebcam('1', oldDate, 900)];   // refresh=900s, elapsed=1000s → process
+    const webcams = [createWebcam('1', oldDate, 900)]; // refresh=900s, elapsed=1000s → process
     vi.mocked(repository.findActiveBatch).mockResolvedValueOnce(webcams);
 
     const stats = await useCase.execute();
@@ -89,7 +89,12 @@ describe('ProcessWebcamBatchUseCase', () => {
     vi.mocked(captureSnapshot.execute)
       .mockResolvedValueOnce({ webcamId: '1', webcamName: 'Cam 1', status: 'captured' })
       .mockResolvedValueOnce({ webcamId: '2', webcamName: 'Cam 2', status: 'duplicate' })
-      .mockResolvedValueOnce({ webcamId: '3', webcamName: 'Cam 3', status: 'error', error: 'timeout' });
+      .mockResolvedValueOnce({
+        webcamId: '3',
+        webcamName: 'Cam 3',
+        status: 'error',
+        error: 'timeout',
+      });
 
     const stats = await useCase.execute();
 
@@ -109,9 +114,7 @@ describe('ProcessWebcamBatchUseCase', () => {
       .mockResolvedValueOnce(batch1)
       .mockResolvedValueOnce(batch2);
 
-    const smallBatchUseCase = new ProcessWebcamBatchUseCase(
-      repository, captureSnapshot, 2, 5
-    );
+    const smallBatchUseCase = new ProcessWebcamBatchUseCase(repository, captureSnapshot, 2, 5);
 
     const stats = await smallBatchUseCase.execute();
 

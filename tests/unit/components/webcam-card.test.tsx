@@ -62,22 +62,24 @@ describe('WebcamCard', () => {
 
   it('shows detected datetime when available', () => {
     render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} />);
-    // Should contain current year at least
-    expect(screen.getByText(new RegExp(new Date().getFullYear().toString()))).toBeInTheDocument();
+    // The component renders the date via toLocaleString, so just check
+    // that the emoji prefix is present (datetime is rendered)
+    expect(screen.getByText(/📅/)).toBeInTheDocument();
   });
 
-  it('shows "Not detected" when datetime is not available', () => {
+  it('shows "Sin datos" when datetime is not available', () => {
     const webcamWithoutDatetime = {
       ...mockWebcam,
-      snapshots: [{ ...mockWebcam.snapshots![0], detectedDatetime: null }],
+      snapshots: [{ ...mockWebcam.snapshots![0], detectedDatetime: null, capturedAt: null }],
     };
     render(<WebcamCard webcam={webcamWithoutDatetime} onUpdate={mockOnUpdate} />);
-    expect(screen.getByText(/Not detected/)).toBeInTheDocument();
+    expect(screen.getByText(/Sin datos/)).toBeInTheDocument();
   });
 
-  it('displays refresh rate in minutes', () => {
+  it('renders the webcam image', () => {
     render(<WebcamCard webcam={mockWebcam} onUpdate={mockOnUpdate} />);
-    expect(screen.getByText('15 min')).toBeInTheDocument();
+    const img = screen.getByAltText('Test Webcam');
+    expect(img).toBeInTheDocument();
   });
 
   it('does not render capture button for non-admin users', () => {

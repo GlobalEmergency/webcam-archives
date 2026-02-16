@@ -17,7 +17,9 @@ export class WebcamFetcher implements IWebcamFetcher {
         },
       });
       if (!response.ok) {
-        throw new Error(`Failed to fetch image from ${url}: ${response.status} ${response.statusText}`);
+        throw new Error(
+          `Failed to fetch image from ${url}: ${response.status} ${response.statusText}`
+        );
       }
       const arrayBuffer = await response.arrayBuffer();
       return Buffer.from(arrayBuffer);
