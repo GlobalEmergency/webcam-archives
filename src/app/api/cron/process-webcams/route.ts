@@ -22,6 +22,24 @@ const processAllWebcamsUseCase = new ProcessAllWebcamsUseCase(
   captureSnapshotUseCase
 );
 
+/**
+ * If CAPTURE_WORKER_URL is set, delegate processing to the external worker
+ * instead of processing locally in this serverless function.
+ */
+async function delegateToWorker(cronSecret: string | undefined): Promise<Response> {
+  const workerUrl = process.env.CAPTURE_WORKER_URL!;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (cronSecret) headers['Authorization'] = `Bearer ${cronSecret}`;
+
+  const resp = await fetch(`${workerUrl}/trigger`, {
+    method: 'POST',
+    headers,
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  return resp;
+}
+
 export async function GET(request: NextRequest) {
   console.log('API Route Hit: /api/cron/process-webcams');
   try {
@@ -32,6 +50,21 @@ export async function GET(request: NextRequest) {
     // In production, require CRON_SECRET. In development, allow if CRON_SECRET is not set.
     if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // If an external worker is configured, delegate to it
+    if (process.env.CAPTURE_WORKER_URL) {
+      try {
+        const resp = await delegateToWorker(cronSecret);
+        console.log(`Worker delegation: ${resp.status}`);
+        return NextResponse.json(
+          { message: 'Delegated to capture worker', workerStatus: resp.status },
+          { status: 200 }
+        );
+      } catch (err) {
+        console.error('Worker delegation failed, falling back to local processing:', err);
+        // Fall through to local processing
+      }
     }
 
     const results = await processAllWebcamsUseCase.execute();
