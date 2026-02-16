@@ -3,8 +3,7 @@ node_modules/
 .pnp
 .pnp.js
 
-# Environment variables
-.env
+# Environment variables (real secrets go in .env.local which overrides .env)
 .env.local
 .env.production.local
 .env.development.local
