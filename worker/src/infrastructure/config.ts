@@ -6,9 +6,8 @@ import fs from 'fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load .env from worker dir first, then from project root as fallback
-const workerEnv = path.resolve(__dirname, '..', '.env');
-const rootEnv = path.resolve(__dirname, '..', '..', '.env');
+const workerEnv = path.resolve(__dirname, '..', '..', '.env');
+const rootEnv = path.resolve(__dirname, '..', '..', '..', '.env');
 
 if (fs.existsSync(workerEnv)) {
   dotenv.config({ path: workerEnv });
@@ -23,23 +22,16 @@ function required(key: string): string {
 }
 
 export const config = {
-  // Database
   databaseUrl: required('DATABASE_URL'),
-
-  // AWS S3
   awsRegion: process.env.AWS_REGION || 'us-east-1',
   awsAccessKeyId: required('AWS_ACCESS_KEY_ID'),
   awsSecretAccessKey: required('AWS_SECRET_ACCESS_KEY'),
   s3Bucket: required('S3_BUCKET_NAME'),
-
-  // Worker settings
   port: parseInt(process.env.WORKER_PORT || '3001', 10),
   batchSize: parseInt(process.env.WORKER_BATCH_SIZE || '100', 10),
   concurrency: parseInt(process.env.WORKER_CONCURRENCY || '20', 10),
   intervalSeconds: parseInt(process.env.WORKER_INTERVAL_SECONDS || '60', 10),
   fetchTimeoutMs: parseInt(process.env.WORKER_FETCH_TIMEOUT_MS || '15000', 10),
-
-  // Optional
   googleCloudApiKey: process.env.GOOGLE_CLOUD_API_KEY || null,
   cronSecret: process.env.CRON_SECRET || null,
 };
