@@ -7,7 +7,7 @@ on:
     branches: ['main', 'master']
 
 env:
-  NODE_VERSION: '20.18.1'
+  NODE_VERSION: '22.16.0'
 
 jobs:
   test:

@@ -1,4 +1,4 @@
-FROM node:20-slim AS base
+FROM node:22-slim AS base
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openssl \
@@ -25,7 +25,7 @@ COPY worker/src ./src
 RUN npx tsc
 
 # ------- Production stage -------
-FROM node:20-slim
+FROM node:22-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openssl \
