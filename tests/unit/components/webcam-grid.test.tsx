@@ -75,8 +75,10 @@ describe('WebcamGrid', () => {
     render(<WebcamGrid />);
 
     await waitFor(() => {
-      expect(screen.getByText('No webcams configured')).toBeInTheDocument();
-      expect(screen.getByText('Add your first webcam to start monitoring')).toBeInTheDocument();
+      expect(screen.getByText('No webcams found')).toBeInTheDocument();
+      expect(
+        screen.getByText('Try adjusting your filters or add a new webcam.')
+      ).toBeInTheDocument();
     });
   });
 

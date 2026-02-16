@@ -1,0 +1,163 @@
+name: Deploy Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+  push:
+    branches: [main]
+    paths: ['worker/**', 'prisma/**']
+    tags:
+      - 'worker@*'
+
+concurrency:
+  group: deploy-worker-${{ inputs.environment || 'production' }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22.16.0'
+
+jobs:
+  deploy:
+    name: Deploy Worker (${{ inputs.environment || 'production' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment == 'staging' && 'Worker Staging' || 'Worker Production' }}
+      url: https://${{ inputs.environment == 'staging' && 'webcam-cron.staging.globalemergency.online' || 'webcam-cron.globalemergency.online' }}
+    permissions:
+      contents: read
+      deployments: write
+    defaults:
+      run:
+        working-directory: ./worker
+
+    steps:
+      - name: Set deployment target
+        id: target
+        run: |
+          ENV="${{ inputs.environment || 'production' }}"
+          if [ "$ENV" = "staging" ]; then
+            echo "subdomain=webcam-cron.staging.globalemergency.online" >> "$GITHUB_OUTPUT"
+          else
+            echo "subdomain=webcam-cron.globalemergency.online" >> "$GITHUB_OUTPUT"
+          fi
+        working-directory: .
+
+      - name: Create GitHub Deployment
+        id: gh-deployment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const env = '${{ inputs.environment || 'production' }}';
+            const envName = env === 'staging' ? 'Worker Staging' : 'Worker Production';
+            const deployment = await github.rest.repos.createDeployment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: context.sha,
+              environment: envName,
+              auto_merge: false,
+              required_contexts: [],
+              transient_environment: env === 'staging',
+              production_environment: env === 'production',
+              description: `Worker deployment to ${env}`,
+            });
+            core.setOutput('deployment_id', deployment.data.id);
+            await github.rest.repos.createDeploymentStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              deployment_id: deployment.data.id,
+              state: 'in_progress',
+              description: `Deploying worker to ${env}...`,
+            });
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npx tsc
+
+      - name: Prepare deployment
+        run: |
+          mkdir -p deploy
+          cp -r dist package.json package-lock.json deploy/
+          cp -r ../prisma deploy/prisma
+          [ -f .env ] && cp .env deploy/ || true
+
+      - name: Deploy to Server
+        uses: easingthemes/ssh-deploy@v5.1.1
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          REMOTE_HOST: ${{ vars.SERVER_HOST }}
+          REMOTE_USER: ${{ secrets.SSH_USER }}
+          TARGET: /var/www/vhosts/globalemergency.online/${{ steps.target.outputs.subdomain }}
+          SOURCE: worker/deploy/
+          ARGS: -rlDz --delete --exclude=.env.local --exclude=logs --exclude=node_modules
+          SCRIPT_AFTER: |
+            set -e
+            cd /var/www/vhosts/globalemergency.online/${{ steps.target.outputs.subdomain }}
+            export PATH="/opt/plesk/node/22/bin:$PATH"
+
+            echo "Installing production dependencies..."
+            npm install --omit=dev
+
+            echo "Generating Prisma client..."
+            npx prisma generate --schema=./prisma/schema.prisma
+
+            echo "Restarting application..."
+            mkdir -p tmp && touch tmp/restart.txt
+
+            echo "Deploy to ${{ steps.target.outputs.subdomain }} completed successfully!"
+
+      - name: Update GitHub Deployment status (success)
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const deploymentId = ${{ steps.gh-deployment.outputs.deployment_id }};
+            const subdomain = '${{ steps.target.outputs.subdomain }}';
+            await github.rest.repos.createDeploymentStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              deployment_id: deploymentId,
+              state: 'success',
+              environment_url: `https://${subdomain}`,
+              log_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              description: 'Worker deployed successfully',
+            });
+
+      - name: Update GitHub Deployment status (failure)
+        if: failure() && steps.gh-deployment.outputs.deployment_id
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const deploymentId = ${{ steps.gh-deployment.outputs.deployment_id }};
+            await github.rest.repos.createDeploymentStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              deployment_id: deploymentId,
+              state: 'failure',
+              log_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              description: 'Worker deployment failed',
+            });

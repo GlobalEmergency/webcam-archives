@@ -1,0 +1,37 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const workerEnv = path.resolve(__dirname, '..', '..', '.env');
+const rootEnv = path.resolve(__dirname, '..', '..', '..', '.env');
+
+if (fs.existsSync(workerEnv)) {
+  dotenv.config({ path: workerEnv });
+} else if (fs.existsSync(rootEnv)) {
+  dotenv.config({ path: rootEnv });
+}
+
+function required(key: string): string {
+  const val = process.env[key];
+  if (!val) throw new Error(`Missing required env var: ${key}`);
+  return val;
+}
+
+export const config = {
+  databaseUrl: required('DATABASE_URL'),
+  awsRegion: process.env.AWS_REGION || 'us-east-1',
+  awsAccessKeyId: required('AWS_ACCESS_KEY_ID'),
+  awsSecretAccessKey: required('AWS_SECRET_ACCESS_KEY'),
+  s3Bucket: required('S3_BUCKET_NAME'),
+  port: parseInt(process.env.WORKER_PORT || '3001', 10),
+  batchSize: parseInt(process.env.WORKER_BATCH_SIZE || '100', 10),
+  concurrency: parseInt(process.env.WORKER_CONCURRENCY || '20', 10),
+  intervalSeconds: parseInt(process.env.WORKER_INTERVAL_SECONDS || '60', 10),
+  fetchTimeoutMs: parseInt(process.env.WORKER_FETCH_TIMEOUT_MS || '15000', 10),
+  googleCloudApiKey: process.env.GOOGLE_CLOUD_API_KEY || null,
+  cronSecret: process.env.CRON_SECRET || null,
+};

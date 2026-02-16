@@ -1,0 +1,173 @@
+import http from 'http';
+import { config } from './infrastructure/config.js';
+import { DatabaseConnection } from './infrastructure/DatabaseConnection.js';
+import { PrismaWebcamRepository } from './infrastructure/PrismaWebcamRepository.js';
+import { S3ImageStorage } from './infrastructure/S3ImageStorage.js';
+import { HttpImageFetcher } from './infrastructure/HttpImageFetcher.js';
+import { SharpImageProcessor } from './infrastructure/SharpImageProcessor.js';
+import { GoogleVisionDateTimeDetector } from './infrastructure/GoogleVisionDateTimeDetector.js';
+import { CaptureSnapshotUseCase } from './application/CaptureSnapshotUseCase.js';
+import {
+  ProcessWebcamBatchUseCase,
+  ProcessingStats,
+} from './application/ProcessWebcamBatchUseCase.js';
+
+// ── Composition Root ──────────────────────────────────────────────
+
+const db = new DatabaseConnection(config.databaseUrl, config.concurrency + 5);
+
+const repository = new PrismaWebcamRepository(db.getClient());
+
+const storage = new S3ImageStorage(config.s3Bucket, config.awsRegion, {
+  accessKeyId: config.awsAccessKeyId,
+  secretAccessKey: config.awsSecretAccessKey,
+});
+
+const fetcher = new HttpImageFetcher(config.fetchTimeoutMs);
+const processor = new SharpImageProcessor();
+
+const dateTimeDetector = config.googleCloudApiKey
+  ? new GoogleVisionDateTimeDetector(config.googleCloudApiKey)
+  : null;
+
+const captureSnapshot = new CaptureSnapshotUseCase(
+  repository,
+  fetcher,
+  storage,
+  processor,
+  dateTimeDetector
+);
+
+const processWebcams = new ProcessWebcamBatchUseCase(
+  repository,
+  captureSnapshot,
+  config.batchSize,
+  config.concurrency
+);
+
+// ── State ─────────────────────────────────────────────────────────
+
+let running = false;
+let lastStats: ProcessingStats | null = null;
+let lastRunAt: Date | null = null;
+let cycleCount = 0;
+let shuttingDown = false;
+
+// ── Processing loop ───────────────────────────────────────────────
+
+async function runCycle(): Promise<void> {
+  if (running) {
+    console.log('⏳ Previous cycle still running, skipping...');
+    return;
+  }
+
+  running = true;
+  cycleCount++;
+  const cycleId = cycleCount;
+
+  try {
+    console.log(`\n🔄 Cycle #${cycleId} starting...`);
+    const stats = await processWebcams.execute();
+
+    lastStats = stats;
+    lastRunAt = new Date();
+
+    console.log(
+      `✅ Cycle #${cycleId} done in ${(stats.durationMs / 1000).toFixed(1)}s — ` +
+        `${stats.captured} captured, ${stats.duplicates} dupes, ${stats.errors} errors ` +
+        `(${stats.total} total)`
+    );
+  } catch (err) {
+    console.error(`❌ Cycle #${cycleId} failed:`, err);
+  } finally {
+    running = false;
+  }
+}
+
+// ── HTTP health check ─────────────────────────────────────────────
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        status: 'ok',
+        running,
+        cycleCount,
+        lastRunAt: lastRunAt?.toISOString() ?? null,
+        lastStats,
+        config: {
+          batchSize: config.batchSize,
+          concurrency: config.concurrency,
+          intervalSeconds: config.intervalSeconds,
+        },
+      })
+    );
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/trigger') {
+    if (config.cronSecret) {
+      const auth = req.headers.authorization;
+      if (auth !== `Bearer ${config.cronSecret}`) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Unauthorized' }));
+        return;
+      }
+    }
+
+    res.writeHead(202, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ message: 'Cycle triggered' }));
+    runCycle();
+    return;
+  }
+
+  res.writeHead(404);
+  res.end();
+});
+
+// ── Graceful shutdown ─────────────────────────────────────────────
+
+async function gracefulShutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  console.log(`\n🛑 ${signal} received. Shutting down...`);
+  server.close();
+
+  const deadline = Date.now() + 60_000;
+  while (running && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+
+  await db.shutdown();
+  console.log('👋 Worker stopped.');
+  process.exit(0);
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+// ── Start ─────────────────────────────────────────────────────────
+
+server.listen(config.port, () => {
+  console.log(`
+╔══════════════════════════════════════════════╗
+║        Webcam Capture Worker                 ║
+╠══════════════════════════════════════════════╣
+║  Health:  http://localhost:${String(config.port).padEnd(5)}/health     ║
+║  Trigger: POST /trigger                      ║
+╠══════════════════════════════════════════════╣
+║  Batch size:    ${String(config.batchSize).padEnd(28)}║
+║  Concurrency:   ${String(config.concurrency).padEnd(28)}║
+║  Interval:      ${(config.intervalSeconds + 's').padEnd(28)}║
+║  Fetch timeout: ${(config.fetchTimeoutMs + 'ms').padEnd(28)}║
+║  OCR:           ${(dateTimeDetector ? 'enabled' : 'disabled').padEnd(28)}║
+╚══════════════════════════════════════════════╝
+  `);
+
+  runCycle();
+  setInterval(() => {
+    if (!shuttingDown) runCycle();
+  }, config.intervalSeconds * 1000);
+});

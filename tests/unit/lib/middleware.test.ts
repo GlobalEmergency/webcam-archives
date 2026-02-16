@@ -94,10 +94,10 @@ describe('middleware schemas', () => {
       expect(result.success).toBe(true);
     });
 
-    it('rejects invalid UUID format', () => {
-      const invalidId = 'not-a-uuid';
-      const result = schemas.webcamId.safeParse(invalidId);
-      expect(result.success).toBe(false);
+    it('accepts non-UUID string (supports CUID)', () => {
+      const cuid = 'not-a-uuid';
+      const result = schemas.webcamId.safeParse(cuid);
+      expect(result.success).toBe(true);
     });
 
     it('rejects empty string', () => {
@@ -126,9 +126,9 @@ describe('middleware schemas', () => {
       expect(result.success).toBe(true);
     });
 
-    it('rejects limit above 100', () => {
+    it('rejects limit above 500', () => {
       const invalidParams = {
-        limit: '101',
+        limit: '501',
       };
 
       const result = schemas.pagination.safeParse(invalidParams);
