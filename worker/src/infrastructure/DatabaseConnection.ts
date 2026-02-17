@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
+import { logger } from './logger.js';
 
 const { Pool } = pg;
 
@@ -23,7 +24,7 @@ export class DatabaseConnection {
       });
 
       this.pool.on('error', (err) => {
-        console.error('[DB] Pool error:', err.message);
+        logger.error('Database pool error', { error: err.message });
       });
 
       const adapter = new PrismaPg(this.pool);

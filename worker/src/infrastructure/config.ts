@@ -34,4 +34,10 @@ export const config = {
   fetchTimeoutMs: parseInt(process.env.WORKER_FETCH_TIMEOUT_MS || '15000', 10),
   googleCloudApiKey: process.env.GOOGLE_CLOUD_API_KEY || null,
   cronSecret: process.env.CRON_SECRET || null,
+
+  // Datadog APM
+  ddService: process.env.DD_SERVICE || 'webcam-capture-worker',
+  ddEnv: process.env.DD_ENV || '',
+  ddVersion: process.env.DD_VERSION || '',
+  logLevel: (process.env.LOG_LEVEL || 'info') as 'debug' | 'info' | 'warn' | 'error',
 };

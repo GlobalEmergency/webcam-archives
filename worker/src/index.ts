@@ -1,5 +1,7 @@
 import http from 'http';
+import tracer from 'dd-trace';
 import { config } from './infrastructure/config.js';
+import { logger, setLogLevel } from './infrastructure/logger.js';
 import { DatabaseConnection } from './infrastructure/DatabaseConnection.js';
 import { PrismaWebcamRepository } from './infrastructure/PrismaWebcamRepository.js';
 import { S3ImageStorage } from './infrastructure/S3ImageStorage.js';
@@ -11,6 +13,9 @@ import {
   ProcessWebcamBatchUseCase,
   ProcessingStats,
 } from './application/ProcessWebcamBatchUseCase.js';
+
+// ── Logger setup ────────────────────────────────────────────────
+setLogLevel(config.logLevel);
 
 // ── Composition Root ──────────────────────────────────────────────
 
@@ -57,7 +62,7 @@ let shuttingDown = false;
 
 async function runCycle(): Promise<void> {
   if (running) {
-    console.log('⏳ Previous cycle still running, skipping...');
+    logger.warn('Previous cycle still running, skipping');
     return;
   }
 
@@ -65,23 +70,48 @@ async function runCycle(): Promise<void> {
   cycleCount++;
   const cycleId = cycleCount;
 
-  try {
-    console.log(`\n🔄 Cycle #${cycleId} starting...`);
-    const stats = await processWebcams.execute();
+  await tracer.trace(
+    'webcam.processing_cycle',
+    {
+      resource: `cycle-${cycleId}`,
+      type: 'worker',
+      tags: {
+        'cycle.id': cycleId,
+        'worker.batch_size': config.batchSize,
+        'worker.concurrency': config.concurrency,
+      },
+    },
+    async (span) => {
+      try {
+        logger.info('Cycle starting', { cycleId });
+        const stats = await processWebcams.execute();
 
-    lastStats = stats;
-    lastRunAt = new Date();
+        lastStats = stats;
+        lastRunAt = new Date();
 
-    console.log(
-      `✅ Cycle #${cycleId} done in ${(stats.durationMs / 1000).toFixed(1)}s — ` +
-        `${stats.captured} captured, ${stats.duplicates} dupes, ${stats.errors} errors ` +
-        `(${stats.total} total)`
-    );
-  } catch (err) {
-    console.error(`❌ Cycle #${cycleId} failed:`, err);
-  } finally {
-    running = false;
-  }
+        span?.setTag('cycle.total', stats.total);
+        span?.setTag('cycle.captured', stats.captured);
+        span?.setTag('cycle.duplicates', stats.duplicates);
+        span?.setTag('cycle.errors', stats.errors);
+        span?.setTag('cycle.duration_ms', stats.durationMs);
+
+        logger.info('Cycle completed', {
+          cycleId,
+          durationMs: stats.durationMs,
+          captured: stats.captured,
+          duplicates: stats.duplicates,
+          errors: stats.errors,
+          total: stats.total,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        logger.error('Cycle failed', { cycleId, error: message });
+        throw err;
+      } finally {
+        running = false;
+      }
+    }
+  );
 }
 
 // ── HTTP health check ─────────────────────────────────────────────
@@ -132,7 +162,7 @@ async function gracefulShutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
 
-  console.log(`\n🛑 ${signal} received. Shutting down...`);
+  logger.info('Shutting down', { signal });
   server.close();
 
   const deadline = Date.now() + 60_000;
@@ -141,7 +171,7 @@ async function gracefulShutdown(signal: string): Promise<void> {
   }
 
   await db.shutdown();
-  console.log('👋 Worker stopped.');
+  logger.info('Worker stopped');
   process.exit(0);
 }
 
@@ -163,6 +193,9 @@ server.listen(config.port, () => {
 ║  Interval:      ${(config.intervalSeconds + 's').padEnd(28)}║
 ║  Fetch timeout: ${(config.fetchTimeoutMs + 'ms').padEnd(28)}║
 ║  OCR:           ${(dateTimeDetector ? 'enabled' : 'disabled').padEnd(28)}║
+║  DD Service:    ${config.ddService.padEnd(28)}║
+║  DD Env:        ${(config.ddEnv || 'not set').padEnd(28)}║
+║  Log level:     ${config.logLevel.padEnd(28)}║
 ╚══════════════════════════════════════════════╝
   `);
 

@@ -1,5 +1,6 @@
 import { IWebcamRepository, WebcamWithLastCapture } from '../domain/ports/IWebcamRepository.js';
 import { CaptureSnapshotUseCase } from './CaptureSnapshotUseCase.js';
+import { logger } from '../infrastructure/logger.js';
 
 export interface ProcessingStats {
   total: number;
@@ -55,17 +56,24 @@ export class ProcessWebcamBatchUseCase {
             break;
           case 'error':
             stats.errors++;
-            console.error(`  ❌ ${r.webcamName}: ${r.error}`);
+            logger.error('Webcam capture error', {
+              webcamName: r.webcamName,
+              error: r.error,
+            });
             break;
         }
       }
 
-      console.log(
-        `  Batch: ${due.length} processed ` +
-          `(${results.filter((r) => r.status === 'captured').length} captured, ` +
-          `${results.filter((r) => r.status === 'duplicate').length} dupes, ` +
-          `${results.filter((r) => r.status === 'error').length} errors)`
-      );
+      const batchCaptured = results.filter((r) => r.status === 'captured').length;
+      const batchDupes = results.filter((r) => r.status === 'duplicate').length;
+      const batchErrors = results.filter((r) => r.status === 'error').length;
+
+      logger.info('Batch processed', {
+        processed: due.length,
+        captured: batchCaptured,
+        duplicates: batchDupes,
+        errors: batchErrors,
+      });
     }
 
     stats.durationMs = Date.now() - start;
