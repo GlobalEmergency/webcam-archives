@@ -90,7 +90,10 @@ jobs:
         run: npm ci
 
       - name: Generate Prisma Client
-        run: npx prisma generate --schema=../prisma/schema.prisma
+        run: |
+          mkdir -p prisma
+          cp ../prisma/schema.prisma prisma/schema.prisma
+          npx prisma generate
 
       - name: Run tests
         run: npm test
