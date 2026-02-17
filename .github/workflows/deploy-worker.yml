@@ -131,6 +131,17 @@ jobs:
             echo "Generating Prisma client..."
             npx prisma generate --schema=./prisma/schema.prisma
 
+            echo "Setting DD_VERSION to commit SHA..."
+            COMMIT_SHORT=$(echo "${{ github.sha }}" | cut -c1-7)
+            if grep -q '^DD_VERSION=' .env.local 2>/dev/null; then
+              sed -i "s/^DD_VERSION=.*/DD_VERSION=${COMMIT_SHORT}/" .env.local
+            else
+              echo "DD_VERSION=${COMMIT_SHORT}" >> .env.local
+            fi
+
+            echo "Creating logs directory..."
+            mkdir -p logs
+
             echo "Restarting application..."
             mkdir -p tmp && touch tmp/restart.txt
 

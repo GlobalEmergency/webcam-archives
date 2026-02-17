@@ -68,7 +68,7 @@ export class ProcessWebcamBatchUseCase {
       const batchDupes = results.filter((r) => r.status === 'duplicate').length;
       const batchErrors = results.filter((r) => r.status === 'error').length;
 
-      logger.info('Batch processed', {
+      logger.debug('Batch processed', {
         processed: due.length,
         captured: batchCaptured,
         duplicates: batchDupes,

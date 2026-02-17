@@ -1,7 +1,12 @@
 import http from 'http';
 import tracer from 'dd-trace';
 import { config } from './infrastructure/config.js';
-import { logger, setLogLevel } from './infrastructure/logger.js';
+import {
+  logger,
+  setLogLevel,
+  initFileLogging,
+  shutdownFileLogging,
+} from './infrastructure/logger.js';
 import { DatabaseConnection } from './infrastructure/DatabaseConnection.js';
 import { PrismaWebcamRepository } from './infrastructure/PrismaWebcamRepository.js';
 import { S3ImageStorage } from './infrastructure/S3ImageStorage.js';
@@ -16,6 +21,14 @@ import {
 
 // ── Logger setup ────────────────────────────────────────────────
 setLogLevel(config.logLevel);
+
+if (config.logDir) {
+  initFileLogging({
+    logDir: config.logDir,
+    logMaxSizeMb: config.logMaxSizeMb,
+    logMaxFiles: config.logMaxFiles,
+  });
+}
 
 // ── Composition Root ──────────────────────────────────────────────
 
@@ -74,7 +87,7 @@ async function runCycle(): Promise<void> {
     await tracer.trace(
       'webcam.processing_cycle',
       {
-        resource: `cycle-${cycleId}`,
+        resource: 'processing_cycle',
         type: 'worker',
         tags: {
           'cycle.id': cycleId,
@@ -83,7 +96,7 @@ async function runCycle(): Promise<void> {
         },
       },
       async (span) => {
-        logger.info('Cycle starting', { cycleId });
+        logger.debug('Cycle starting', { cycleId });
         const stats = await processWebcams.execute();
 
         lastStats = stats;
@@ -95,7 +108,7 @@ async function runCycle(): Promise<void> {
         span?.setTag('cycle.errors', stats.errors);
         span?.setTag('cycle.duration_ms', stats.durationMs);
 
-        logger.info('Cycle completed', {
+        logger.debug('Cycle completed', {
           cycleId,
           durationMs: stats.durationMs,
           captured: stats.captured,
@@ -161,7 +174,7 @@ async function gracefulShutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
 
-  logger.info('Shutting down', { signal });
+  logger.debug('Shutting down', { signal });
   server.close();
 
   const deadline = Date.now() + 60_000;
@@ -170,7 +183,8 @@ async function gracefulShutdown(signal: string): Promise<void> {
   }
 
   await db.shutdown();
-  logger.info('Worker stopped');
+  shutdownFileLogging();
+  logger.debug('Worker stopped');
   process.exit(0);
 }
 
@@ -195,6 +209,7 @@ server.listen(config.port, () => {
 ║  DD Service:    ${config.ddService.padEnd(28)}║
 ║  DD Env:        ${(config.ddEnv || 'not set').padEnd(28)}║
 ║  Log level:     ${config.logLevel.padEnd(28)}║
+║  Log dir:       ${(config.logDir || 'stdout only').padEnd(28)}║
 ╚══════════════════════════════════════════════╝
   `);
 

@@ -51,4 +51,9 @@ export const config = {
   ddEnv: process.env.DD_ENV || '',
   ddVersion: process.env.DD_VERSION || '',
   logLevel: (process.env.LOG_LEVEL || 'info') as 'debug' | 'info' | 'warn' | 'error',
+
+  // File logging
+  logDir: process.env.WORKER_LOG_DIR || null,
+  logMaxSizeMb: parseInt(process.env.WORKER_LOG_MAX_SIZE_MB || '10', 10),
+  logMaxFiles: parseInt(process.env.WORKER_LOG_MAX_FILES || '5', 10),
 };
