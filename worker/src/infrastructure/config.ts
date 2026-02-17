@@ -6,13 +6,24 @@ import fs from 'fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const workerEnv = path.resolve(__dirname, '..', '..', '.env');
-const rootEnv = path.resolve(__dirname, '..', '..', '..', '.env');
+const workerDir = path.resolve(__dirname, '..', '..');
+const rootDir = path.resolve(workerDir, '..');
 
-if (fs.existsSync(workerEnv)) {
-  dotenv.config({ path: workerEnv });
-} else if (fs.existsSync(rootEnv)) {
-  dotenv.config({ path: rootEnv });
+// Cargar .env base (worker primero, root como fallback)
+const baseEnv = fs.existsSync(path.join(workerDir, '.env'))
+  ? path.join(workerDir, '.env')
+  : path.join(rootDir, '.env');
+
+dotenv.config({ path: baseEnv });
+
+// Cargar .env.local después (sobreescribe .env)
+const localEnv = path.join(workerDir, '.env.local');
+const rootLocalEnv = path.join(rootDir, '.env.local');
+
+if (fs.existsSync(localEnv)) {
+  dotenv.config({ path: localEnv, override: true });
+} else if (fs.existsSync(rootLocalEnv)) {
+  dotenv.config({ path: rootLocalEnv, override: true });
 }
 
 function required(key: string): string {
