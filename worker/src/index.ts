@@ -70,19 +70,19 @@ async function runCycle(): Promise<void> {
   cycleCount++;
   const cycleId = cycleCount;
 
-  await tracer.trace(
-    'webcam.processing_cycle',
-    {
-      resource: `cycle-${cycleId}`,
-      type: 'worker',
-      tags: {
-        'cycle.id': cycleId,
-        'worker.batch_size': config.batchSize,
-        'worker.concurrency': config.concurrency,
+  try {
+    await tracer.trace(
+      'webcam.processing_cycle',
+      {
+        resource: `cycle-${cycleId}`,
+        type: 'worker',
+        tags: {
+          'cycle.id': cycleId,
+          'worker.batch_size': config.batchSize,
+          'worker.concurrency': config.concurrency,
+        },
       },
-    },
-    async (span) => {
-      try {
+      async (span) => {
         logger.info('Cycle starting', { cycleId });
         const stats = await processWebcams.execute();
 
@@ -103,15 +103,14 @@ async function runCycle(): Promise<void> {
           errors: stats.errors,
           total: stats.total,
         });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        logger.error('Cycle failed', { cycleId, error: message });
-        throw err;
-      } finally {
-        running = false;
       }
-    }
-  );
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.error('Cycle failed', { cycleId, error: message });
+  } finally {
+    running = false;
+  }
 }
 
 // ── HTTP health check ─────────────────────────────────────────────
