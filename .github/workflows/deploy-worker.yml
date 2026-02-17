@@ -122,6 +122,9 @@ jobs:
             cd /var/www/vhosts/globalemergency.online/${{ steps.target.outputs.subdomain }}
             export PATH="/opt/plesk/node/22/bin:$PATH"
 
+            echo "Setting Node version for nodenv..."
+            echo "22" > .node-version
+
             echo "Installing production dependencies..."
             npm install --omit=dev
 
